@@ -1,7 +1,7 @@
 {
   "id": "id7_cockpit_plus",
   "title": "Cockpit+",
-  "description": "Cockpit+ for BMW iDrive 7 (KOMBI4 + HUD): calibrated KOMBI4 bezel SDF FullView with 340/7 halo & custom fade width, symmetric Center Small Map (0x203), Pure Stock 0x100+0x200 mode, smooth BC card cycling, raised 5AU turn card & ETA pill, and bold HUD navigation",
+  "description": "Cockpit+ pentru BMW iDrive 7 (KOMBI4 + HUD), interfata in romana: harta FullView pe tot bordul, harta mica in centru, mod original, card de viraj, ora sosirii si navigatie pe HUD",
   "version": "0.9.23",
   "autostart": true,
   "license": "GPL-3.0-only",
@@ -26,7 +26,9 @@
   "repoLink": "github.com/Hyperionism/idrive7-cockpit-plus",
   "loggingId": "OA7C",
   "iconGlyph": "id7_cockpit_plus",
-  "mguHmi": ["ID7"],
+  "mguHmi": [
+    "ID7"
+  ],
   "requires": {
     "cluster-render": "2.9.9",
     "waze-on-cluster": "2.9.5",
@@ -254,7 +256,7 @@
         [
           "tworow",
           "STATUS_SUMMARY",
-          "Cockpit+ Status"
+          "Stare Cockpit+"
         ],
         [
           "tworow",
@@ -264,7 +266,7 @@
         [
           "tworow",
           "TAB_CLUSTER",
-          "Cluster"
+          "Bord"
         ],
         [
           "tworow",
@@ -274,7 +276,7 @@
         [
           "button",
           "BTN_DIAG",
-          "Live Telemetry & Diagnostics"
+          "Telemetrie live si diagnoza"
         ]
       ]
     },
@@ -292,13 +294,13 @@
         [
           "button",
           "BTN_UNITS_MENU",
-          "Fine-tune units & oil threshold..."
+          "Reglaj unitati si prag ulei..."
         ],
         "smartAlerts",
         [
           "button",
           "BTN_ALERTS_MENU",
-          "Preview smart alerts..."
+          "Previzualizare alerte inteligente..."
         ],
         "demo"
       ]
@@ -306,7 +308,7 @@
     {
       "name": "UNITS",
       "kind": "menu",
-      "title": "Units & Thresholds",
+      "title": "Unitati si praguri",
       "repoLink": false,
       "settings": [
         "tempUnit",
@@ -319,71 +321,71 @@
     {
       "name": "ALERTS",
       "kind": "menu",
-      "title": "Smart Alert Previews",
+      "title": "Previzualizari alerte",
       "repoLink": false,
       "items": [
         [
           "tworow",
           "ALERT_PREVIEW_STATUS",
-          "Active Alert Preview"
+          "Previzualizare alerta activa"
         ],
         [
           "button",
           "ALERT_TPMS_LOW",
-          "TPMS Low Pressure (Amber)"
+          "TPMS presiune scazuta (galben)"
         ],
         [
           "button",
           "ALERT_TPMS_CRIT",
-          "TPMS Critical Flat (Red)"
+          "TPMS pana critica (rosu)"
         ],
         [
           "button",
           "ALERT_TPMS_HOT",
-          "TPMS Hot Tire (Amber)"
+          "TPMS anvelopa fierbinte (galben)"
         ],
         [
           "button",
           "ALERT_GBX_WARN",
-          "Gearbox Hot (Amber)"
+          "Cutie viteze fierbinte (galben)"
         ],
         [
           "button",
           "ALERT_GBX_CRIT",
-          "Gearbox Critical (Red)"
+          "Cutie viteze critic (rosu)"
         ],
         [
           "button",
           "ALERT_12V_SOC",
-          "12V Battery Low % (Amber)"
+          "Baterie 12V % scazut (galben)"
         ],
         [
           "button",
           "ALERT_12V_VOLT",
-          "12V Battery Critical V (Red)"
+          "Baterie 12V tensiune critica (rosu)"
         ],
         [
           "button",
           "ALERT_CLEAR",
-          "Clear Active Preview"
+          "Sterge previzualizarea activa"
         ]
       ]
     },
     {
       "name": "CLUSTER",
       "kind": "menu",
-      "title": "Cluster",
+      "title": "Bord",
       "repoLink": false,
       "settings": [
         [
           "button",
           "BTN_COCKPIT_NAV",
-          "FullView map, nav cards & speed..."
+          "Harta FullView, carduri navigatie si viteza..."
         ],
         [
           "button",
           "BTN_LAYOUT_POS",
-          "Adjust widget positions (free X/Y)..."
+          "Pozitie widgeturi (liber X/Y)..."
         ],
         "widgetMedia",
         "mediaBackdrop",
@@ -392,7 +394,7 @@
         [
           "checkbox",
           "WIDGET_CHARGING",
-          "Right widget: Charging finish time (auto)"
+          "Widget dreapta: ora final incarcare (auto)"
         ],
         "belowSpeedLine1",
         "belowSpeedLine2",
@@ -409,7 +411,7 @@
     {
       "name": "COCKPIT_NAV",
       "kind": "menu",
-      "title": "Cluster Nav & Speed Layout",
+      "title": "Navigatie si viteza pe bord",
       "repoLink": false,
       "settings": [
         "mapHostMode",
@@ -432,14 +434,14 @@
         [
           "button",
           "BTN_NAV_TO_POS",
-          "Adjust widget positions (free X/Y)..."
+          "Pozitie widgeturi (liber X/Y)..."
         ]
       ]
     },
     {
       "name": "LAYOUT_POS",
       "kind": "menu",
-      "title": "Widget Position Studio",
+      "title": "Pozitionare widgeturi",
       "repoLink": false,
       "settings": [
         "posTarget",
@@ -447,37 +449,37 @@
         [
           "tworow",
           "POS_STATUS",
-          "Selected Widget Position"
+          "Pozitie widget selectat"
         ],
         [
           "button",
           "BTN_POS_LEFT",
-          "Move Left (-X)"
+          "Muta la stanga (-X)"
         ],
         [
           "button",
           "BTN_POS_RIGHT",
-          "Move Right (+X)"
+          "Muta la dreapta (+X)"
         ],
         [
           "button",
           "BTN_POS_UP",
-          "Move Up (-Y)"
+          "Muta in sus (-Y)"
         ],
         [
           "button",
           "BTN_POS_DOWN",
-          "Move Down (+Y)"
+          "Muta in jos (+Y)"
         ],
         [
           "button",
           "BTN_POS_RESET_ONE",
-          "Reset Selected Widget (0, 0)"
+          "Reseteaza widgetul selectat (0, 0)"
         ],
         [
           "button",
           "BTN_POS_RESET_ALL",
-          "Reset All Widget Positions"
+          "Reseteaza toate pozitiile"
         ]
       ]
     },
@@ -495,80 +497,80 @@
         [
           "button",
           "BTN_HUD_TO_POS",
-          "Adjust HUD position (free X/Y)..."
+          "Pozitie HUD (liber X/Y)..."
         ]
       ]
     },
     {
       "name": "DIAG",
       "kind": "menu",
-      "title": "Live Telemetry & Diagnostics",
+      "title": "Telemetrie live si diagnoza",
       "repoLink": false,
       "items": [
         [
           "button",
           "BTN_READ_NOW",
-          "Read UDS Sensors Now"
+          "Citeste senzorii UDS acum"
         ],
         [
           "button",
           "BTN_PROBE_BRAKE",
-          "Record 30s Brake & HUD Nav Probe"
+          "Inregistrare 30s frana si navigatie HUD"
         ],
         [
           "tworow",
           "DIAG_RENDER",
-          "Cluster & HUD Renderer"
+          "Randare bord si HUD"
         ],
         [
           "tworow",
           "DIAG_NAV",
-          "HUD Navigation & Mini-Map Detector"
+          "Detector navigatie si mini-harta HUD"
         ],
         [
           "tworow",
           "DIAG_HEADWAY",
-          "HUD Lead-Car Headway (GapVehicleAhead)"
+          "Distanta masina din fata HUD (GapVehicleAhead)"
         ],
         [
           "tworow",
           "DIAG_MEDIA",
-          "Right Widget (Media & BC Button)"
+          "Widget dreapta (media si buton BC)"
         ],
         [
           "tworow",
           "DIAG_CHARGING",
-          "Plug-In Charging & Finish Prognosis"
+          "Incarcare plug-in si estimare final"
         ],
         [
           "tworow",
           "DIAG_BRAKE_ECU",
-          "Brake ECU (DSC 0x29 Hydraulic & Regen)"
+          "Calculator frana (DSC 0x29 hidraulic si regen)"
         ],
         [
           "tworow",
           "DIAG_POWERTRAIN",
-          "Powertrain & Instant Efficiency"
+          "Motorizare si consum instantaneu"
         ],
         [
           "tworow",
           "DIAG_BATTERY",
-          "HV Battery (Charge / Power / Temp)"
+          "Baterie HV (incarcare / putere / temp)"
         ],
         [
           "tworow",
           "DIAG_TEMPS",
-          "Engine & Gearbox Temperatures"
+          "Temperaturi motor si cutie"
         ],
         [
           "tworow",
           "DIAG_CHASSIS",
-          "Gearbox & Friction Brake"
+          "Cutie viteze si frana"
         ],
         [
           "tworow",
           "DIAG_UDS",
-          "Read-Only UDS & Aux Telemetry"
+          "UDS doar citire si telemetrie aux"
         ]
       ]
     }
@@ -576,33 +578,33 @@
   "settings": [
     {
       "key": "enabled",
-      "label": "Enable Cockpit+",
+      "label": "Activeaza Cockpit+",
       "type": "bool",
       "default": true
     },
     {
       "key": "displayTarget",
-      "label": "Display target",
+      "label": "Unde se afiseaza",
       "type": "choice",
       "default": "both",
       "options": [
         [
           "both",
-          "Cluster + HUD"
+          "Bord + HUD"
         ],
         [
           "cluster",
-          "Cluster only"
+          "Doar bord"
         ],
         [
           "hud",
-          "HUD only"
+          "Doar HUD"
         ]
       ]
     },
     {
       "key": "uiLanguage",
-      "label": "Display language",
+      "label": "Limba afisaj",
       "type": "choice",
       "default": "en",
       "options": [
@@ -612,415 +614,415 @@
         ],
         [
           "zh-CN",
-          "Simplified Chinese"
+          "Chineza simplificata"
         ],
         [
           "zh-TW",
-          "Traditional Chinese"
+          "Chineza traditionala"
         ]
       ]
     },
     {
       "key": "widgetMedia",
-      "label": "Right widget: Media playback",
+      "label": "Widget dreapta: muzica",
       "type": "bool",
       "default": true
     },
     {
       "key": "mediaBackdrop",
-      "label": "Media card ambient album backdrop",
+      "label": "Fundal card media din coperta albumului",
       "type": "bool",
       "default": true
     },
     {
       "key": "widgetTrip",
-      "label": "Right widget: Trip & powertrain",
+      "label": "Widget dreapta: calatorie si motor",
       "type": "bool",
       "default": true
     },
     {
       "key": "widgetTpms",
-      "label": "Right widget: Tire pressure & alerts",
+      "label": "Widget dreapta: presiune anvelope si alerte",
       "type": "bool",
       "default": true
     },
     {
       "key": "hudNavMode",
-      "label": "HUD during navigation",
+      "label": "HUD in timpul navigatiei",
       "type": "choice",
       "default": "own_nav_minimap",
       "reset": 2,
       "options": [
         [
           "own_nav_minimap",
-          "Draw HUD nav + yield for intersection mini-map"
+          "Navigatie HUD + cedeaza la mini-harta intersectie"
         ],
         [
           "own_nav_keep",
-          "Always draw HUD nav + metrics (never yield)"
+          "Mereu navigatie HUD + date (nu cedeaza)"
         ],
         [
           "yield_lanes",
-          "Draw HUD nav + yield during lane / mini-map"
+          "Navigatie HUD + cedeaza la benzi / mini-harta"
         ],
         [
           "yield_route",
-          "Hide HUD metrics during entire active route"
+          "Ascunde datele HUD pe tot traseul"
         ]
       ]
     },
     {
       "key": "hudHeadway",
-      "label": "Lead-car headway (HUD)",
+      "label": "Distanta masina din fata (HUD)",
       "type": "choice",
       "default": "full",
       "options": [
         [
           "full",
-          "Time + distance + closing speed"
+          "Timp + distanta + viteza de apropiere"
         ],
         [
           "compact",
-          "Time + distance only"
+          "Doar timp + distanta"
         ],
         [
           "off",
-          "Off"
+          "Oprit"
         ]
       ]
     },
     {
       "key": "hudLine1",
-      "label": "HUD Line 1 (top)",
+      "label": "HUD rand 1 (sus)",
       "type": "choice",
       "default": "off",
       "reset": 3,
       "options": [
         [
           "efficiency_gear",
-          "Efficiency + Gear"
+          "Consum + treapta"
         ],
         [
           "efficiency",
-          "Efficiency (mi/kWh or MPG)"
+          "Consum (mi/kWh sau MPG)"
         ],
         [
           "power_gear",
-          "Power / Boost + Gear"
+          "Putere / turbo + treapta"
         ],
         [
           "gear",
-          "Current gear (D1-D8)"
+          "Treapta curenta (D1-D8)"
         ],
         [
           "soc",
-          "HV Battery %"
+          "Baterie HV %"
         ],
         [
           "soc12",
-          "12V Battery %"
+          "Baterie 12V %"
         ],
         [
           "headway",
-          "Lead-car headway"
+          "Distanta masina din fata"
         ],
         [
           "temps",
-          "Oil + Coolant temp"
+          "Temp ulei + lichid racire"
         ],
         [
           "off",
-          "Off"
+          "Oprit"
         ]
       ]
     },
     {
       "key": "hudLine2",
-      "label": "HUD Line 2 (middle)",
+      "label": "HUD rand 2 (mijloc)",
       "type": "choice",
       "default": "off",
       "reset": 3,
       "options": [
         [
           "power",
-          "Power / RPM & Boost"
+          "Putere / turatie si turbo"
         ],
         [
           "power_gear",
-          "Power / Boost + Gear"
+          "Putere / turbo + treapta"
         ],
         [
           "gear",
-          "Current gear (D1-D8)"
+          "Treapta curenta (D1-D8)"
         ],
         [
           "soc",
-          "HV Battery %"
+          "Baterie HV %"
         ],
         [
           "soc12",
-          "12V Battery %"
+          "Baterie 12V %"
         ],
         [
           "soc_oil",
-          "HV Battery % + Oil temp"
+          "Baterie HV % + temp ulei"
         ],
         [
           "headway",
-          "Lead-car headway"
+          "Distanta masina din fata"
         ],
         [
           "temps",
-          "Oil + Coolant temp"
+          "Temp ulei + lichid racire"
         ],
         [
           "off",
-          "Off"
+          "Oprit"
         ]
       ]
     },
     {
       "key": "hudLine3",
-      "label": "HUD Line 3 (bottom)",
+      "label": "HUD rand 3 (jos)",
       "type": "choice",
       "default": "off",
       "reset": 1,
       "options": [
         [
           "brake",
-          "Friction brake bar"
+          "Bara frana"
         ],
         [
           "soc",
-          "HV Battery %"
+          "Baterie HV %"
         ],
         [
           "temps",
-          "Oil + Coolant temp"
+          "Temp ulei + lichid racire"
         ],
         [
           "soc_oil",
-          "HV Battery % + Oil temp"
+          "Baterie HV % + temp ulei"
         ],
         [
           "soc12",
-          "12V Battery %"
+          "Baterie 12V %"
         ],
         [
           "headway",
-          "Lead-car headway"
+          "Distanta masina din fata"
         ],
         [
           "gear",
-          "Current gear (D1-D8)"
+          "Treapta curenta (D1-D8)"
         ],
         [
           "off",
-          "Off"
+          "Oprit"
         ]
       ]
     },
     {
       "key": "cabinTempDisplay",
-      "label": "Cabin temperature (left of ambient)",
+      "label": "Temperatura habitaclu (langa temp. exterioara)",
       "type": "bool",
       "default": true
     },
     {
       "key": "hvSocGauge",
-      "label": "HV battery % on gauge (PHEV)",
+      "label": "Baterie HV % pe ceas (PHEV)",
       "type": "bool",
       "default": true
     },
     {
       "key": "cornerRightDisplay",
-      "label": "Bottom-right indicator",
+      "label": "Indicator dreapta jos",
       "type": "choice",
       "default": "auto",
       "reset": 2,
       "options": [
         [
           "auto",
-          "Auto (12V % / 12V V / IAT)"
+          "Auto (12V % / 12V V / aer admisie)"
         ],
         [
           "soc12",
-          "12V battery %"
+          "Baterie 12V %"
         ],
         [
           "batt",
-          "HV battery temp"
+          "Temp baterie HV"
         ],
         [
           "gbx",
-          "Gearbox oil temp"
+          "Temp ulei cutie"
         ],
         [
           "v12",
-          "12V battery voltage"
+          "Tensiune baterie 12V"
         ],
         [
           "iat",
-          "Intake air temp"
+          "Temp aer admisie"
         ],
         [
           "soc",
-          "HV battery % (bottom corner)"
+          "Baterie HV % (colt jos)"
         ],
         [
           "off",
-          "Off"
+          "Oprit"
         ]
       ]
     },
     {
       "key": "cornerLeftDisplay",
-      "label": "Bottom-left temperatures",
+      "label": "Temperaturi stanga jos",
       "type": "choice",
       "default": "oil_cool",
       "options": [
         [
           "oil_cool",
-          "Oil + Coolant"
+          "Ulei + lichid racire"
         ],
         [
           "oil_gbx",
-          "Oil + Gearbox oil"
+          "Ulei + ulei cutie"
         ],
         [
           "off",
-          "Off"
+          "Oprit"
         ]
       ]
     },
     {
       "key": "belowSpeedLine1",
-      "label": "Below speed Line 1 (top)",
+      "label": "Sub viteza rand 1 (sus)",
       "type": "choice",
       "default": "off",
       "reset": 1,
       "options": [
         [
           "efficiency",
-          "Efficiency / Charging kW"
+          "Consum / incarcare kW"
         ],
         [
           "off",
-          "Off"
+          "Oprit"
         ]
       ]
     },
     {
       "key": "belowSpeedLine2",
-      "label": "Below speed Line 2 (bottom)",
+      "label": "Sub viteza rand 2 (jos)",
       "type": "choice",
       "default": "off",
       "reset": 1,
       "options": [
         [
           "power",
-          "Power / RPM & Boost"
+          "Putere / turatie si turbo"
         ],
         [
           "off",
-          "Off"
+          "Oprit"
         ]
       ]
     },
     {
       "key": "belowSpeedPlate",
-      "label": "Below-speed readout background",
+      "label": "Fundal date sub viteza",
       "type": "choice",
       "default": "none",
       "options": [
         [
           "none",
-          "Frameless (no background)"
+          "Fara fundal"
         ],
         [
           "glass_light",
-          "Light translucent glass"
+          "Sticla translucida deschisa"
         ],
         [
           "glass_frost",
-          "Frosted smoke glass"
+          "Sticla mata fumurie"
         ],
         [
           "glass",
-          "Deep translucent glass"
+          "Sticla translucida inchisa"
         ],
         [
           "outline_only",
-          "Thin outline border only"
+          "Doar contur subtire"
         ]
       ]
     },
     {
       "key": "gearDisplay",
-      "label": "Current gear (1-8 in D)",
+      "label": "Treapta curenta (1-8 in D)",
       "type": "choice",
       "default": "below_speed",
       "reset": 2,
       "options": [
         [
           "below_speed",
-          "Below speed"
+          "Sub viteza"
         ],
         [
           "next_to_d",
-          "Next to D (bottom bar)"
+          "Langa D (bara de jos)"
         ],
         [
           "off",
-          "Off"
+          "Oprit"
         ]
       ]
     },
     {
       "key": "brakeIndicator",
-      "label": "Friction brake indicator",
+      "label": "Indicator frana",
       "type": "choice",
       "default": "bar_num",
       "options": [
         [
           "bar_num",
-          "Segments + bar / g"
+          "Segmente + bara / g"
         ],
         [
           "bar_only",
-          "Segments only"
+          "Doar segmente"
         ],
         [
           "off",
-          "Off"
+          "Oprit"
         ]
       ]
     },
     {
       "key": "iceChargeBar",
-      "label": "Engine battery-charge bar (PHEV)",
+      "label": "Bara incarcare de la motor (PHEV)",
       "type": "bool",
       "default": true
     },
     {
       "key": "smartAlerts",
-      "label": "Smart anomaly alerts (TPMS / 12V / Gearbox)",
+      "label": "Alerte inteligente (TPMS / 12V / cutie)",
       "type": "bool",
       "default": true
     },
     {
       "key": "unitSystem",
-      "label": "Units system",
+      "label": "Sistem de unitati",
       "type": "choice",
       "default": "auto",
       "options": [
         [
           "auto",
-          "Auto (follow car)"
+          "Auto (ca masina)"
         ],
         [
           "us",
-          "US (mph, MPG, mi/kWh, degF, psi)"
+          "SUA (mph, MPG, mi/kWh, degF, psi)"
         ],
         [
           "metric",
@@ -1028,13 +1030,13 @@
         ],
         [
           "uk",
-          "UK (mph, MPG UK, mi/kWh, degC, psi)"
+          "Marea Britanie (mph, MPG UK, mi/kWh, degC, psi)"
         ]
       ]
     },
     {
       "key": "tempUnit",
-      "label": "Temperature unit",
+      "label": "Unitate temperatura",
       "type": "choice",
       "default": "auto",
       "options": [
@@ -1054,7 +1056,7 @@
     },
     {
       "key": "evEffUnit",
-      "label": "Electric efficiency unit",
+      "label": "Unitate consum electric",
       "type": "choice",
       "default": "auto",
       "options": [
@@ -1078,7 +1080,7 @@
     },
     {
       "key": "fuelEffUnit",
-      "label": "Fuel efficiency unit",
+      "label": "Unitate consum carburant",
       "type": "choice",
       "default": "auto",
       "options": [
@@ -1106,7 +1108,7 @@
     },
     {
       "key": "pressUnit",
-      "label": "Boost & pressure unit",
+      "label": "Unitate turbo si presiune",
       "type": "choice",
       "default": "auto",
       "options": [
@@ -1126,31 +1128,31 @@
     },
     {
       "key": "vehicle",
-      "label": "Vehicle type",
+      "label": "Tip vehicul",
       "type": "choice",
       "default": "auto",
       "options": [
         [
           "auto",
-          "Auto (detect BEV / PHEV / ICE)"
+          "Auto (detecteaza electric / hibrid / termic)"
         ],
         [
           "bev",
-          "Pure Electric (i4 / iX / iX3 / BEV)"
+          "Electric (i4 / iX / iX3 / BEV)"
         ],
         [
           "phev",
-          "Plug-in Hybrid (530e / 330e / 45e)"
+          "Hibrid plug-in (530e / 330e / 45e)"
         ],
         [
           "ice",
-          "Petrol / Diesel (ICE)"
+          "Benzina / motorina (termic)"
         ]
       ]
     },
     {
       "key": "coldOilC",
-      "label": "Warm oil threshold",
+      "label": "Prag ulei cald",
       "type": "number",
       "unit": "degC",
       "default": 75,
@@ -1164,7 +1166,7 @@
     },
     {
       "key": "hudNudgeX",
-      "label": "HUD horizontal offset",
+      "label": "Deplasare orizontala HUD",
       "type": "number",
       "unit": "px",
       "default": 0,
@@ -1182,7 +1184,7 @@
     },
     {
       "key": "hudNudgeY",
-      "label": "HUD vertical offset",
+      "label": "Deplasare verticala HUD",
       "type": "number",
       "unit": "px",
       "default": 0,
@@ -1200,7 +1202,7 @@
     },
     {
       "key": "clusterNudgeX",
-      "label": "Cluster readout X offset",
+      "label": "Deplasare X date bord",
       "type": "number",
       "unit": "px",
       "default": 0,
@@ -1216,7 +1218,7 @@
     },
     {
       "key": "clusterNudgeY",
-      "label": "Cluster readout Y offset",
+      "label": "Deplasare Y date bord",
       "type": "number",
       "unit": "px",
       "default": 0,
@@ -1232,53 +1234,53 @@
     },
     {
       "key": "mapHostMode",
-      "label": "Full-screen CarPlay map host",
+      "label": "Harta CarPlay pe tot ecranul",
       "type": "choice",
       "default": "fullview_dials",
       "reset": 5,
       "options": [
         [
           "fullview_dials",
-          "FullView Map (alpha cutout, default)"
+          "Harta FullView (pe tot bordul, implicit)"
         ],
         [
           "center_panel",
-          "Center Small Map (OEM 0x100 + widgets & BC)"
+          "Harta mica in centru (OEM 0x100 + widgeturi si BC)"
         ],
         [
           "native",
-          "Pure Stock Map (0x100 native dials & stock BC)"
+          "Harta originala (0x100 ceasuri si BC originale)"
         ]
       ]
     },
     {
       "key": "mapBezelFeather",
-      "label": "Bezel fade width",
+      "label": "Latime estompare margine",
       "type": "choice",
       "default": "standard",
       "reset": 5,
       "options": [
         [
           "standard",
-          "Standard 52 px (default)"
+          "Standard 52 px (implicit)"
         ],
         [
           "tight",
-          "Compact 36 px (wider map)"
+          "Compact 36 px (harta mai lata)"
         ],
         [
           "wide",
-          "Soft 84 px (wider fade)"
+          "Fin 84 px (estompare mai lata)"
         ],
         [
           "custom",
-          "Custom (use pixel setting below)"
+          "Personalizat (setarea de mai jos)"
         ]
       ]
     },
     {
       "key": "mapBezelFeatherCustomPx",
-      "label": "Custom map fade width",
+      "label": "Latime estompare personalizata",
       "type": "number",
       "unit": "px",
       "default": 52,
@@ -1301,67 +1303,67 @@
     },
     {
       "key": "clusterTurnCard",
-      "label": "Top-center iOS turn card (5AU pocket)",
+      "label": "Card viraj iOS sus-centru (5AU)",
       "type": "bool",
       "default": true
     },
     {
       "key": "turnCardTriggerM",
-      "label": "Turn card trigger distance",
+      "label": "Cand apare cardul de viraj",
       "type": "choice",
       "default": "350",
       "options": [
         [
           "200",
-          "200 m before turn"
+          "200 m inainte de viraj"
         ],
         [
           "350",
-          "350 m before turn (default)"
+          "350 m inainte de viraj (implicit)"
         ],
         [
           "500",
-          "500 m before turn"
+          "500 m inainte de viraj"
         ],
         [
           "800",
-          "800 m before turn"
+          "800 m inainte de viraj"
         ],
         [
           "always",
-          "Always show while routing"
+          "Mereu in timpul traseului"
         ]
       ]
     },
     {
       "key": "turnCardAlign",
-      "label": "Turn card alignment",
+      "label": "Aliniere card viraj",
       "type": "choice",
       "default": "auto_fit",
       "options": [
         [
           "auto_fit",
-          "Auto fit plate & center (default)"
+          "Potrivire automata si centrat (implicit)"
         ],
         [
           "center",
-          "Center text inside plate"
+          "Text centrat in card"
         ],
         [
           "left",
-          "Left align (classic)"
+          "Aliniat la stanga (clasic)"
         ]
       ]
     },
     {
       "key": "turnCardScale",
-      "label": "Turn card size",
+      "label": "Marime card viraj",
       "type": "choice",
       "default": "standard",
       "options": [
         [
           "compact",
-          "Compact (85%)"
+          "Mic (85%)"
         ],
         [
           "standard",
@@ -1369,17 +1371,17 @@
         ],
         [
           "large",
-          "Large (115%)"
+          "Mare (115%)"
         ],
         [
           "xlarge",
-          "Extra Large (130%)"
+          "Foarte mare (130%)"
         ]
       ]
     },
     {
       "key": "turnCardTextOffsetX",
-      "label": "Turn card text X offset",
+      "label": "Deplasare X text card viraj",
       "type": "number",
       "unit": "px",
       "default": 0,
@@ -1395,48 +1397,48 @@
     },
     {
       "key": "turnCardPlate",
-      "label": "Turn card background",
+      "label": "Fundal card viraj",
       "type": "choice",
       "default": "glass_light",
       "reset": 2,
       "options": [
         [
           "glass_light",
-          "Light translucent glass"
+          "Sticla translucida deschisa"
         ],
         [
           "glass_frost",
-          "Frosted smoke glass"
+          "Sticla mata fumurie"
         ],
         [
           "glass",
-          "Deep translucent glass"
+          "Sticla translucida inchisa"
         ],
         [
           "outline_only",
-          "Thin outline border only"
+          "Doar contur subtire"
         ],
         [
           "none",
-          "Frameless (no background)"
+          "Fara fundal"
         ]
       ]
     },
     {
       "key": "clusterEtaPill",
-      "label": "Bottom arrival ETA capsule",
+      "label": "Capsula ora sosirii (jos)",
       "type": "bool",
       "default": true
     },
     {
       "key": "etaPillScale",
-      "label": "ETA capsule size",
+      "label": "Marime capsula sosire",
       "type": "choice",
       "default": "standard",
       "options": [
         [
           "compact",
-          "Compact (85%)"
+          "Mic (85%)"
         ],
         [
           "standard",
@@ -1444,115 +1446,115 @@
         ],
         [
           "large",
-          "Large (115%)"
+          "Mare (115%)"
         ],
         [
           "xlarge",
-          "Extra Large (130%)"
+          "Foarte mare (130%)"
         ]
       ]
     },
     {
       "key": "etaPillPlate",
-      "label": "ETA capsule background",
+      "label": "Fundal capsula sosire",
       "type": "choice",
       "default": "glass_light",
       "reset": 2,
       "options": [
         [
           "glass_light",
-          "Light translucent glass"
+          "Sticla translucida deschisa"
         ],
         [
           "glass_frost",
-          "Frosted smoke glass"
+          "Sticla mata fumurie"
         ],
         [
           "glass",
-          "Deep translucent glass"
+          "Sticla translucida inchisa"
         ],
         [
           "outline_only",
-          "Thin outline border only"
+          "Doar contur subtire"
         ],
         [
           "none",
-          "Frameless (no background)"
+          "Fara fundal"
         ]
       ]
     },
     {
       "key": "clusterSpeedOverlay",
-      "label": "Digital speed overlay",
+      "label": "Viteza digitala peste harta",
       "type": "choice",
       "default": "auto",
       "reset": 2,
       "options": [
         [
           "auto",
-          "Auto (FullView map only)"
+          "Auto (doar cu harta FullView)"
         ],
         [
           "on",
-          "Always show"
+          "Mereu afisata"
         ],
         [
           "off",
-          "Off"
+          "Oprit"
         ]
       ]
     },
     {
       "key": "speedDisplayOffset",
-      "label": "Speed display offset",
+      "label": "Corectie viteza afisata",
       "type": "choice",
       "default": "0",
       "options": [
         [
           "0",
-          "True speed (+0, default)"
+          "Viteza reala (+0, implicit)"
         ],
         [
           "oem",
-          "Match BMW OEM (+2.5% +1.5 km/h)"
+          "Ca BMW original (+2.5% +1.5 km/h)"
         ],
         [
           "1",
-          "+1 unit"
+          "+1 unitate"
         ],
         [
           "2",
-          "+2 units"
+          "+2 unitati"
         ],
         [
           "3",
-          "+3 units"
+          "+3 unitati"
         ],
         [
           "4",
-          "+4 units"
+          "+4 unitati"
         ],
         [
           "5",
-          "+5 units"
+          "+5 unitati"
         ],
         [
           "6",
-          "+6 units"
+          "+6 unitati"
         ],
         [
           "-1",
-          "-1 unit"
+          "-1 unitate"
         ],
         [
           "-2",
-          "-2 units"
+          "-2 unitati"
         ]
       ]
     },
     {
       "key": "speedFontStyle",
-      "label": "Speed font style",
+      "label": "Font viteza",
       "type": "choice",
       "default": "sport",
       "options": [
@@ -1562,19 +1564,19 @@
         ],
         [
           "oem",
-          "Classic BMW OEM"
+          "BMW original clasic"
         ]
       ]
     },
     {
       "key": "speedScale",
-      "label": "Speed overlay size",
+      "label": "Marime viteza",
       "type": "choice",
       "default": "standard",
       "options": [
         [
           "compact",
-          "Compact (85%)"
+          "Mic (85%)"
         ],
         [
           "standard",
@@ -1582,45 +1584,45 @@
         ],
         [
           "large",
-          "Large (115%)"
+          "Mare (115%)"
         ],
         [
           "xlarge",
-          "Extra Large (130%)"
+          "Foarte mare (130%)"
         ]
       ]
     },
     {
       "key": "speedPlate",
-      "label": "Speed overlay background",
+      "label": "Fundal viteza",
       "type": "choice",
       "default": "none",
       "options": [
         [
           "none",
-          "Frameless (no background)"
+          "Fara fundal"
         ],
         [
           "glass_light",
-          "Light translucent glass"
+          "Sticla translucida deschisa"
         ],
         [
           "glass_frost",
-          "Frosted smoke glass"
+          "Sticla mata fumurie"
         ],
         [
           "glass",
-          "Deep translucent glass"
+          "Sticla translucida inchisa"
         ],
         [
           "outline_only",
-          "Thin outline border only"
+          "Doar contur subtire"
         ]
       ]
     },
     {
       "key": "turnCardNudgeX",
-      "label": "Turn card X offset",
+      "label": "Deplasare X card viraj",
       "type": "number",
       "unit": "px",
       "default": 0,
@@ -1636,7 +1638,7 @@
     },
     {
       "key": "turnCardNudgeY",
-      "label": "Turn card Y offset",
+      "label": "Deplasare Y card viraj",
       "type": "number",
       "unit": "px",
       "default": 0,
@@ -1653,7 +1655,7 @@
     },
     {
       "key": "etaPillNudgeX",
-      "label": "ETA capsule X offset",
+      "label": "Deplasare X capsula sosire",
       "type": "number",
       "unit": "px",
       "default": 0,
@@ -1668,7 +1670,7 @@
     },
     {
       "key": "etaPillNudgeY",
-      "label": "ETA capsule Y offset",
+      "label": "Deplasare Y capsula sosire",
       "type": "number",
       "unit": "px",
       "default": 0,
@@ -1683,7 +1685,7 @@
     },
     {
       "key": "speedOverlayNudgeX",
-      "label": "Speed overlay X offset",
+      "label": "Deplasare X viteza",
       "type": "number",
       "unit": "px",
       "default": 0,
@@ -1701,7 +1703,7 @@
     },
     {
       "key": "speedOverlayNudgeY",
-      "label": "Speed overlay Y offset",
+      "label": "Deplasare Y viteza",
       "type": "number",
       "unit": "px",
       "default": 0,
@@ -1719,7 +1721,7 @@
     },
     {
       "key": "gearNudgeX",
-      "label": "Gear digit X offset",
+      "label": "Deplasare X cifra treapta",
       "type": "number",
       "unit": "px",
       "default": 0,
@@ -1736,7 +1738,7 @@
     },
     {
       "key": "gearNudgeY",
-      "label": "Gear digit Y offset",
+      "label": "Deplasare Y cifra treapta",
       "type": "number",
       "unit": "px",
       "default": 0,
@@ -1753,69 +1755,69 @@
     },
     {
       "key": "posTarget",
-      "label": "Widget to adjust",
+      "label": "Widget de mutat",
       "type": "choice",
       "default": "turn_card",
       "options": [
         [
           "turn_card",
-          "Top-center iOS turn card"
+          "Card viraj iOS sus-centru"
         ],
         [
           "turn_card_text",
-          "Turn card text offset"
+          "Deplasare text card viraj"
         ],
         [
           "eta_pill",
-          "Bottom ETA capsule"
+          "Capsula sosire jos"
         ],
         [
           "speed_overlay",
-          "Digital speed overlay"
+          "Viteza digitala peste harta"
         ],
         [
           "gear_d",
-          "Gear display"
+          "Afisaj treapta"
         ],
         [
           "cluster_all",
-          "Cluster outer readouts"
+          "Date exterioare bord"
         ],
         [
           "hud_all",
-          "HUD telemetry & nav"
+          "Date si navigatie HUD"
         ]
       ]
     },
     {
       "key": "posStep",
-      "label": "Move step size",
+      "label": "Pas de mutare",
       "type": "choice",
       "default": "10",
       "options": [
         [
           "2",
-          "Fine 2 px"
+          "Fin 2 px"
         ],
         [
           "10",
-          "Standard 10 px (default)"
+          "Standard 10 px (implicit)"
         ],
         [
           "30",
-          "Fast 30 px"
+          "Rapid 30 px"
         ]
       ]
     },
     {
       "key": "demo",
-      "label": "Demo data",
+      "label": "Date demo",
       "type": "choice",
       "default": "auto",
       "options": [
         [
           "auto",
-          "Auto (when off car)"
+          "Auto (in afara masinii)"
         ],
         [
           "phev",
@@ -1823,15 +1825,15 @@
         ],
         [
           "charging",
-          "Demo PHEV Charging"
+          "Demo PHEV la incarcare"
         ],
         [
           "ice",
-          "Demo ICE (B48 / B58)"
+          "Demo termic (B48 / B58)"
         ],
         [
           "off",
-          "Off"
+          "Oprit"
         ]
       ]
     }

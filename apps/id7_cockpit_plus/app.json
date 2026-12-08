@@ -2,7 +2,7 @@
   "id": "id7_cockpit_plus",
   "title": "Cockpit+",
   "description": "Cockpit+ pentru BMW iDrive 7 (KOMBI4 + HUD), interfata in romana: harta FullView pe tot bordul, harta mica in centru, mod original, card de viraj, ora sosirii si navigatie pe HUD",
-  "version": "0.9.29",
+  "version": "0.9.30",
   "autostart": true,
   "license": "GPL-3.0-only",
   "vendor": "idrive7-cockpit-plus",
@@ -243,21 +243,6 @@
       "_broadcasts": [
         "sendTasuResponse"
       ]
-    },
-    "de.bmw.infotainment.navigation.externalize.adasng.CCP": {
-      "_optional": "map speed limit for the speed-limit colour",
-      "speedLimit": "s",
-      "speedLimitUnit": "s"
-    },
-    "de.bmw.environmentalmodel.SignRecognitionFrontCamera": {
-      "_optional": "front camera traffic sign recognition",
-      "trafficSign": "s",
-      "trafficSignRecognition": "s"
-    },
-    "de.bmw.environmentalmodel.SignRecognitionFrontCameraLegacy": {
-      "_optional": "front camera traffic sign recognition (legacy)",
-      "trafficSignID": "s",
-      "trafficSignType": "s"
     }
   },
   "screens": [
@@ -444,6 +429,7 @@
         "clusterSpeedOverlay",
         "speedDisplayOffset",
         "speedFontStyle",
+        "textColor",
         "speedScale",
         "speedPlate",
         [
@@ -1600,6 +1586,22 @@
         [
           "oem",
           "BMW original clasic"
+        ]
+      ]
+    },
+    {
+      "key": "textColor",
+      "label": "Culoare text bord",
+      "type": "choice",
+      "default": "white",
+      "options": [
+        [
+          "white",
+          "Alb"
+        ],
+        [
+          "green",
+          "Verde"
         ]
       ]
     },

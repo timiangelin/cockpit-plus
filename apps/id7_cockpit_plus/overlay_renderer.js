@@ -277,6 +277,13 @@ const PANEL_ALL_LAYERS = [
 ];
 const MAP_LAYER_NAMES = ['map_speed', 'map_left', 'map_right'];
 
+// Text colour chosen in settings (textColor): canvas texts use COL.white, the GPU speed digits SPEED_RGBA.
+const TEXT_COLORS = {
+    white: ['#f2f5fa', [1, 1, 1, 1]],
+    green: ['#3dff3d', [0.24, 1, 0.24, 1]],
+};
+let SPEED_RGBA = [1, 1, 1, 1];
+
 const COL = {
     clear: [0, 0, 0, 0],
     outline: [2, 6, 12, 242],
@@ -1123,9 +1130,27 @@ class OverlayRenderer {
      * Draw all enabled zones offscreen into Canvases and upload changed regions to cluster-render.
      * Safe to invoke headlessly in unit tests (when connect() hasn't been called).
      */
+    /** Apply the textColor setting; on a change every cached layer and the GPU speed text are redrawn. */
+    _applyTextColor(s) {
+        const k = s && s.textColor === 'green' ? 'green' : 'white';
+        if (this._textColorKey === k) return;
+        const first = this._textColorKey === undefined;
+        this._textColorKey = k;
+        COL.white = TEXT_COLORS[k][0];
+        SPEED_RGBA = TEXT_COLORS[k][1];
+        if (first) return;
+        const names = Object.keys(this.layers || {});
+        for (let i = 0; i < names.length; i++) {
+            const l = this.layers[names[i]];
+            if (l) { l._renderedKey = null; l.prevBuf = null; }
+        }
+        if (this._speedGpu && typeof this._dropSpeedGpu === 'function') this._dropSpeedGpu();
+    }
+
     render(model, settingsObj, nowMs) {
         const now = typeof nowMs === 'number' && isFinite(nowMs) ? nowMs : Date.now();
         const s = settingsObj || {};
+        this._applyTextColor(s);
         this.slotStatus = inspectClusterSlotConfig(this.confDir);
         const enabled = s.enabled !== false;
         const targetPref = s.displayTarget || 'both';
@@ -3038,7 +3063,7 @@ class OverlayRenderer {
         }
         const fKey = (fontStyleOpt === 'oem' || fontStyleOpt === 'num') ? 'num' : 'sport';
         const alignMode = alignOpt === 'right' ? 'right' : 'center';
-        const fontKey = fKey + '|' + effFontSz + '|' + alignMode;
+        const fontKey = fKey + '|' + effFontSz + '|' + alignMode + '|' + SPEED_RGBA.join(',');
         const txt = String(valStr !== undefined ? valStr : '--');
         const tw = (typeof digitBoxW === 'number' && digitBoxW >= 32) ? digitBoxW : spRect.w;
 
@@ -3099,7 +3124,7 @@ class OverlayRenderer {
                 max: 6,
                 align: alignMode,
                 size: atlas.line,
-                color: [1, 1, 1, 1],
+                color: SPEED_RGBA.slice(),
                 visible: true,
                 contend: false,
                 text: txt,
@@ -3154,6 +3179,7 @@ class OverlayRenderer {
         if (!ctx || !ctx.show || !this.lastSummary || !this.lastSummary.panelAllowed) return false;
         const s = settingsObj || {};
         if (s.enabled === false) return false;
+        this._applyTextColor(s);
         const spdFmt = formatSpeed(speedKmh, units, s.speedDisplayOffset);
         if (spdFmt.value === ctx.valStr) return false;
         ctx.valStr = spdFmt.value;

@@ -927,7 +927,7 @@ mgu.run({
             let fc = f.length > 65 ? f.lastIndexOf(", ", 65) : -1;
             if (fc < 20) fc = f.length > 65 ? 65 : f.length;
             const fp = [f.slice(0, fc), f.slice(fc).replace(/^,\s*/, '')];
-            setTwoRow('DIAG_SLI_FIELDS', (sliScan.parsed ? 'JSON ' : 'TXT ') + g.count + ': ' + (fp[0] || '-'), fp[1] || ' ');
+            setTwoRow('DIAG_SLI_FIELDS', (g.live ? 'LIVE ' : '') + (sliScan.parsed ? 'JSON ' : 'TXT ') + g.count + ': ' + (fp[0] || '-'), fp[1] || ' ');
             ui.text('BTN_SLI_SCAN', tr('Next result') + ' (' + ((sliIndex + 1) % n + 1) + '/' + n + ')');
         }
         // Live speed-limit candidates (map + front camera): subscribed the first time DIAG opens,

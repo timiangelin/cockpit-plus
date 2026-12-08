@@ -153,8 +153,11 @@ function scan(dataDir) {
     const tree = structured(cat.text);
     // prefer the parsed view (real attribute / event names); fall back to the plain-text one
     const groups = tree.length
-        ? tree.map((t) => ({ iface: t.iface, count: t.members.length, fields: t.members.map((m) => m.kind + ':' + m.name) }))
-            .sort((a, b) => b.count - a.count)
+        ? tree.map((t) => ({ iface: t.iface, count: t.members.length, fields: t.members.map((m) => m.kind + ':' + m.name),
+            // real SOME/IP members (fields / events / attributes / broadcasts) first; type
+            // definitions ("members") and sensor "outputs" cannot be subscribed from an app
+            live: t.members.some((m) => !/^(members|outputs|inputs|\?)/.test(m.kind)) }))
+            .sort((a, b) => (b.live - a.live) || (b.count - a.count))
         : groupByInterface(matches);
     const lines = ['# sli-scan ' + new Date().toISOString() + ' ' + cat.file + ' (' + cat.text.length + ' bytes)']
         .concat(matches.map((x, i) => (i + 1) + '\t' + x.iface + '\t' + x.field));

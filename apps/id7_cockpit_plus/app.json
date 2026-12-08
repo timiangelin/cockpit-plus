@@ -2,7 +2,7 @@
   "id": "id7_cockpit_plus",
   "title": "Cockpit+",
   "description": "Cockpit+ pentru BMW iDrive 7 (KOMBI4 + HUD), interfata in romana: harta FullView pe tot bordul, harta mica in centru, mod original, card de viraj, ora sosirii si navigatie pe HUD",
-  "version": "0.9.24",
+  "version": "0.9.25",
   "autostart": true,
   "license": "GPL-3.0-only",
   "vendor": "idrive7-cockpit-plus",
@@ -606,7 +606,7 @@
       "key": "uiLanguage",
       "label": "Limba afisaj",
       "type": "choice",
-      "default": "ro",
+      "default": "en",
       "options": [
         [
           "ro",
@@ -617,14 +617,11 @@
           "Engleza"
         ],
         [
-          "zh-CN",
-          "Chineza simplificata"
-        ],
-        [
-          "zh-TW",
-          "Chineza traditionala"
+          "fr",
+          "Franceza"
         ]
-      ]
+        
+           ]
     },
     {
       "key": "widgetMedia",

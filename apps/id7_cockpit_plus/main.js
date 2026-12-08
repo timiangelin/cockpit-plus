@@ -869,6 +869,7 @@ mgu.run({
             sliScan = null;
             sliIndex = 0;
             ui.text('BTN_SLI_SCAN', tr('Find speed limit signal'));
+            startSliLive();
             diagVisible = true;
             runtime.diagVisible = true;
             hub.syncDemand(settings.values, { diagVisible: true });
@@ -929,6 +930,46 @@ mgu.run({
             setTwoRow('DIAG_SLI_FIELDS', (sliScan.parsed ? 'JSON ' : 'TXT ') + g.count + ': ' + (fp[0] || '-'), fp[1] || ' ');
             ui.text('BTN_SLI_SCAN', tr('Next result') + ' (' + ((sliIndex + 1) % n + 1) + '/' + n + ')');
         }
+        // Live speed-limit candidates (map + front camera): subscribed the first time DIAG opens,
+        // the latest raw values shown in DIAG_SLI_LIVE so we can see which one carries the posted limit.
+        const sliLive = { started: false, map: null, mapUnit: null, cam: null, camLegacy: null, avail: '' };
+        function sliShort(v) {
+            let t;
+            try { t = JSON.stringify(v, (k, x) => (typeof x === 'bigint' ? String(x) : x)); } catch (e) { t = String(v); }
+            return t && t.length > 110 ? t.slice(0, 110) + '...' : (t || '-');
+        }
+        function showSliLive() {
+            const r1 = 'Harta: ' + (sliLive.map === null ? '-' : sliShort(sliLive.map)) + ' ' + (sliLive.mapUnit === null ? '' : sliShort(sliLive.mapUnit)) +
+                '  |  ' + sliLive.avail;
+            const r2 = 'Camera: ' + (sliLive.cam === null ? '-' : sliShort(sliLive.cam)) + '  Legacy: ' + (sliLive.camLegacy === null ? '-' : sliShort(sliLive.camLegacy));
+            setTwoRow('DIAG_SLI_LIVE', r1, r2);
+        }
+        function startSliLive() {
+            if (sliLive.started || !ctx.signals || typeof ctx.signals.watch !== 'function') return;
+            sliLive.started = true;
+            const subs = [
+                ['de.bmw.infotainment.navigation.externalize.adasng.CCP', 'M', {
+                    speedLimit: (v) => { sliLive.map = v; showSliLive(); },
+                    speedLimitUnit: (v) => { sliLive.mapUnit = v; showSliLive(); },
+                }],
+                ['de.bmw.environmentalmodel.SignRecognitionFrontCamera', 'C', {
+                    trafficSign: (v) => { sliLive.cam = v; showSliLive(); },
+                    trafficSignRecognition: (v) => { sliLive.cam = v; showSliLive(); },
+                }],
+                ['de.bmw.environmentalmodel.SignRecognitionFrontCameraLegacy', 'L', {
+                    trafficSignID: (v) => { sliLive.camLegacy = v; showSliLive(); },
+                    trafficSignType: (v) => { sliLive.camLegacy = v; showSliLive(); },
+                }],
+            ];
+            subs.forEach((s) => {
+                Promise.resolve(ctx.signals.watch(s[0], '1', s[2], log)).then((res) => {
+                    sliLive.avail += s[1] + (res && res.error ? 'x ' : (res && res.available ? '+ ' : '? '));
+                    showSliLive();
+                }).catch(() => { sliLive.avail += s[1] + 'x '; showSliLive(); });
+            });
+            showSliLive();
+        }
+
         ui.onClick('BTN_SLI_SCAN', () => {
             if (!sliScan) {
                 try { sliScan = require('./sli_scan').scan(ctx.dataDir); } catch (e) { sliScan = { ok: false, matches: [], groups: [] }; }

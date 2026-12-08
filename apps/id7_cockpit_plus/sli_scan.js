@@ -18,8 +18,8 @@ const CATALOGS = [
     '/etc/oap/someip-interfaces.json',
 ];
 
-// field / type names that may carry a posted speed limit or a recognised sign
-const TERMS = /(speed_?limit|speedlimitinfo|legalspeed|maxspeed|permittedspeed|trafficsign|roadsign|signrecognition|\bsli\b|slinfo|slaInfo|isa(info|status)|kafas)/i;
+// field / type names that may carry a posted speed limit, a recognised sign or a traffic light
+const TERMS = /(speed_?limit|speedlimitinfo|legalspeed|maxspeed|permittedspeed|trafficsign|roadsign|signrecognition|\bsli\b|slinfo|slaInfo|isa(info|status)|kafas|traffic_?light|trafficsignal|signal_?light|lightstate|signalstate|signalphase|redlight|greenlight)/i;
 const IFACE = /de\.bmw\.[A-Za-z0-9_]+(?:\.[A-Za-z0-9_]+)+/g;
 const TOKEN = /[A-Za-z0-9_]+/g;
 
@@ -86,7 +86,21 @@ function structured(text) {
         if (Array.isArray(o)) { for (let i = 0; i < o.length; i++) collect(o[i], kind, out, depth + 1); return; }
         if (depth > 0 && ifaceName(o)) return; // a nested interface: not ours
         const n = o.name;
-        if (typeof n === 'string' && /^[a-z]/.test(n) && TERMS.test(n)) out.push({ kind: kind || '?', name: n });
+        if (typeof n === 'string' && /^[a-z]/.test(n) && n.indexOf('.') < 0) {
+            if (TERMS.test(n)) {
+                out.push({ kind: kind || '?', name: n });
+            } else {
+                // a member whose TYPE is a speed-limit struct (e.g. an output of type DisplaySpeedLimit...Struct)
+                const ks = Object.keys(o);
+                for (let j = 0; j < ks.length; j++) {
+                    const tv = o[ks[j]];
+                    if (ks[j] !== 'name' && typeof tv === 'string' && /speed_?limit|trafficsign|traffic_?light/i.test(tv)) {
+                        out.push({ kind: (kind || '?') + '(' + tv.split('.').pop() + ')', name: n });
+                        break;
+                    }
+                }
+            }
+        }
         const keys = Object.keys(o);
         for (let i = 0; i < keys.length; i++) {
             const v = o[keys[i]];

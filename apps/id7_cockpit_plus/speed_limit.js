@@ -17,6 +17,8 @@ const state = {
     light: { raw: null, at: 0 },
 };
 const listeners = [];
+// subscription results from signals.watch (available / error), per source: cam, map, light
+const subs = {};
 
 const STALE_MS = 15 * 60 * 1000;
 
@@ -118,6 +120,18 @@ function snapshot() {
     return { cam: state.cam, map: state.map, light: state.light, current: current() };
 }
 
+function setSub(src, res) { subs[src] = res || null; emit(); }
+
+/** 'cam+ map? light-' : + provider answers, ? subscribed but no answer yet, - failed / not on this car */
+function subStatus() {
+    return ['cam', 'map', 'light'].map((k) => {
+        const r = subs[k];
+        if (r === undefined) return k + '.';
+        if (!r || r.error) return k + '-';
+        return k + (r.available ? '+' : '?');
+    }).join(' ');
+}
+
 function onChange(fn) { if (typeof fn === 'function') listeners.push(fn); }
 
-module.exports = { updateCam, updateMap, updateMapUnit, updateLight, current, level, snapshot, onChange, pickLimit };
+module.exports = { setSub, subStatus, updateCam, updateMap, updateMapUnit, updateLight, current, level, snapshot, onChange, pickLimit };

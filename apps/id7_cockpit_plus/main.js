@@ -162,10 +162,12 @@ function startSpeedLimitSignals(signals, log) {
             RecognitionTrafficLightCamera: (v) => sl.updateLight(v),
         }],
     ];
-    subs.forEach((x) => {
+    const srcOf = ['cam', 'map', 'light'];
+    subs.forEach((x, i) => {
         Promise.resolve(signals.watch(x[0], '1', x[1], log)).then((res) => {
+            sl.setSub(srcOf[i], res);
             if (log && res && res.error) log.warn('speed-limit ' + x[0] + ': ' + res.error);
-        }).catch(() => {});
+        }).catch((e) => { sl.setSub(srcOf[i], { error: String(e) }); });
     });
 }
 
@@ -996,14 +998,17 @@ mgu.run({
             showSliLive();
         }
 
-        require('./speed_limit').onChange((snap) => {
-            if (!diagVisible) return;
+        function showSpeedLimitRow(snap) {
             const c = snap.current;
             const r1 = tr('Speed limit') + ': ' + (c ? c.limit + ' (' + c.src + ')' : '-') +
                 '  |  cam ' + (snap.cam.limit === null ? '-' : snap.cam.limit) + '  map ' + (snap.map.limit === null ? '-' : snap.map.limit) +
                 (snap.light.raw !== null ? '  |  semafor: ' + sliShort(snap.light.raw) : '');
-            setTwoRow('DIAG_SLI_LIVE', r1, 'cam: ' + sliShort(snap.cam.raw) + '  map: ' + sliShort(snap.map.raw));
-        });
+            setTwoRow('DIAG_SLI_LIVE', r1 + '  |  ' + require('./speed_limit').subStatus(),
+                'cam: ' + sliShort(snap.cam.raw) + '  map: ' + sliShort(snap.map.raw));
+        }
+        require('./speed_limit').onChange((snap) => { if (diagVisible) showSpeedLimitRow(snap); });
+        // the "available" flags change without a value: refresh the row every 2 s while DIAG is open
+        setInterval(() => { if (diagVisible) showSpeedLimitRow(require('./speed_limit').snapshot()); }, 2000);
 
         ui.onClick('BTN_SLI_SCAN', () => {
             if (!sliScan) {

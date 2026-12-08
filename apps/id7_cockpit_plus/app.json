@@ -2,7 +2,7 @@
   "id": "id7_cockpit_plus",
   "title": "Cockpit+",
   "description": "Cockpit+ pentru BMW iDrive 7 (KOMBI4 + HUD), interfata in romana: harta FullView pe tot bordul, harta mica in centru, mod original, card de viraj, ora sosirii si navigatie pe HUD",
-  "version": "0.9.31",
+  "version": "0.9.32",
   "autostart": true,
   "license": "GPL-3.0-only",
   "vendor": "idrive7-cockpit-plus",
@@ -243,6 +243,23 @@
       "_broadcasts": [
         "sendTasuResponse"
       ]
+    },
+    "de.bmw.dass.driverassistanceapplications.TrafficSignDisplayControl": {
+      "_optional": "posted speed limit shown on the cluster (speed colour)",
+      "displaySpeedLimitAndNoPassingRestriction": "s"
+    },
+    "de.bmw.infotainment.navigation.externalize.adasng.CCP": {
+      "_optional": "map speed limit (speed colour fallback)",
+      "_broadcasts": [
+        "effectiveSpeedLimit",
+        "speedLimitUnit"
+      ]
+    },
+    "de.bmw.environmentalmodel.TrafficLightRecognitionFrontCameraLegacy": {
+      "_optional": "front camera traffic light recognition (diagnostics)",
+      "_broadcasts": [
+        "RecognitionTrafficLightCamera"
+      ]
     }
   },
   "screens": [
@@ -430,6 +447,7 @@
         "speedDisplayOffset",
         "speedFontStyle",
         "textColor",
+        "speedLimitColor",
         "speedScale",
         "speedPlate",
         [
@@ -532,6 +550,11 @@
           "tworow",
           "DIAG_SLI_FIELDS",
           "Campuri limita viteza"
+        ],
+        [
+          "tworow",
+          "DIAG_SLI_LIVE",
+          "Limita viteza live"
         ],
         [
           "tworow",
@@ -1591,6 +1614,12 @@
           "Verde"
         ]
       ]
+    },
+    {
+      "key": "speedLimitColor",
+      "label": "Viteza colorata dupa limita",
+      "type": "bool",
+      "default": true
     },
     {
       "key": "speedScale",

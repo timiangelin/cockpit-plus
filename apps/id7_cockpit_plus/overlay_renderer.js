@@ -283,6 +283,13 @@ const TEXT_COLORS = {
     green: ['#3dff3d', [0.24, 1, 0.24, 1]],
 };
 let SPEED_RGBA = [1, 1, 1, 1];
+// Speed digit colour by the posted limit (speedLimitColor setting): yellow above it, red well above it.
+const SPEED_LEVEL_COLORS = {
+    over: ['#ffc400', [1, 0.77, 0, 1]],
+    red: ['#ff3b30', [1, 0.23, 0.19, 1]],
+};
+let speedLimitMod = null;
+try { speedLimitMod = require('./speed_limit'); } catch (e) { speedLimitMod = null; }
 
 const COL = {
     clear: [0, 0, 0, 0],
@@ -1138,12 +1145,30 @@ class OverlayRenderer {
         this._textColorKey = k;
         COL.white = TEXT_COLORS[k][0];
         SPEED_RGBA = TEXT_COLORS[k][1];
+        this._speedHex = TEXT_COLORS[k][0];
+        this._speedLevelKey = null;
         if (first) return;
         const names = Object.keys(this.layers || {});
         for (let i = 0; i < names.length; i++) {
             const l = this.layers[names[i]];
             if (l) { l._renderedKey = null; l.prevBuf = null; }
         }
+        if (this._speedGpu && typeof this._dropSpeedGpu === 'function') this._dropSpeedGpu();
+    }
+
+    /** Speed digit colour from the posted limit; on a change the speed layer / GPU text are redrawn. */
+    _applySpeedLevel(speedKmh, s) {
+        let lvl = 'ok';
+        if (s && s.speedLimitColor !== false && speedLimitMod) lvl = speedLimitMod.level(speedKmh);
+        const key = lvl + '|' + (this._textColorKey || 'white');
+        if (this._speedLevelKey === key) return;
+        this._speedLevelKey = key;
+        const base = TEXT_COLORS[this._textColorKey === 'green' ? 'green' : 'white'];
+        const c = SPEED_LEVEL_COLORS[lvl] || base;
+        this._speedHex = c[0];
+        SPEED_RGBA = c[1];
+        const l = this.layers && this.layers.speed;
+        if (l) { l._renderedKey = null; l.prevBuf = null; }
         if (this._speedGpu && typeof this._dropSpeedGpu === 'function') this._dropSpeedGpu();
     }
 
@@ -1578,6 +1603,7 @@ class OverlayRenderer {
                 const spRect = resolveWidgetRect(layoutState, 'speed', spCustom ? SPEED_BASE : spScaledBase, cx + spNx, cy + spNy, {
                     minX: 140, maxX: 1780 - spScaledBase.w, minY: 40, maxY: 580 - spScaledBase.h,
                 });
+                this._applySpeedLevel(t.speedKmh, s);
                 const spdFmt = formatSpeed(t.speedKmh, units, s.speedDisplayOffset);
                 const spCfg = layoutState.widgets.speed || SPEED_BASE;
                 const showSpdUnit = spCfg.showUnit !== false;
@@ -3180,8 +3206,15 @@ class OverlayRenderer {
         const s = settingsObj || {};
         if (s.enabled === false) return false;
         this._applyTextColor(s);
+        const lvlBefore = this._speedLevelKey;
+        this._applySpeedLevel(speedKmh, s);
         const spdFmt = formatSpeed(speedKmh, units, s.speedDisplayOffset);
-        if (spdFmt.value === ctx.valStr) return false;
+        if (spdFmt.value === ctx.valStr && lvlBefore === this._speedLevelKey) return false;
+        if (lvlBefore !== this._speedLevelKey && ctx.gpuTextOn) {
+            // colour changed: the next full render() rebuilds the GPU digits in the new colour
+            ctx.valStr = null;
+            return false;
+        }
         ctx.valStr = spdFmt.value;
 
         if (ctx.gpuTextOn && this._speedGpu && this.cr && typeof this.cr.setText === 'function') {
@@ -3226,12 +3259,12 @@ class OverlayRenderer {
             const unitW = Math.ceil(cv.textWidth(unitStr, unitSz, { font: 'bold' }));
             const digitRightX = Math.max(48, cv.w - padX - unitW - gap);
             if (!skipDigits) {
-                drawTextBoldShadow(cv, valStr, digitRightX, digitY, sz, COL.white, { font: fKey, align: 'right' });
+                drawTextBoldShadow(cv, valStr, digitRightX, digitY, sz, this._speedHex || COL.white, { font: fKey, align: 'right' });
             }
             const unitY = digitY - (isOem ? 0 : Math.round(sz * 0.05));
             drawTextBoldShadow(cv, unitStr, digitRightX + gap, unitY, unitSz, '#eef3f9', { font: 'bold', align: 'left' });
         } else if (!skipDigits) {
-            drawTextBoldShadow(cv, valStr, Math.round(cv.w / 2), digitY, sz, COL.white, { font: fKey, align: 'center' });
+            drawTextBoldShadow(cv, valStr, Math.round(cv.w / 2), digitY, sz, this._speedHex || COL.white, { font: fKey, align: 'center' });
         }
     }
 

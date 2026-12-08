@@ -143,10 +143,37 @@ function buildPreviewAlertByKey(key, units, seq, liveTpms) {
     return null;
 }
 
+// Posted speed limit (what the KOMBI shows) + map limit + camera traffic-light events -> speed_limit.js.
+// All optional: a car without one of these interfaces simply never fills it.
+let speedLimitStarted = false;
+function startSpeedLimitSignals(signals, log) {
+    if (speedLimitStarted || !signals || typeof signals.watch !== 'function') return;
+    speedLimitStarted = true;
+    const sl = require('./speed_limit');
+    const subs = [
+        ['de.bmw.dass.driverassistanceapplications.TrafficSignDisplayControl', {
+            displaySpeedLimitAndNoPassingRestriction: (v) => sl.updateCam(v),
+        }],
+        ['de.bmw.infotainment.navigation.externalize.adasng.CCP', {
+            effectiveSpeedLimit: (v) => sl.updateMap(v),
+            speedLimitUnit: (v) => sl.updateMapUnit(v),
+        }],
+        ['de.bmw.environmentalmodel.TrafficLightRecognitionFrontCameraLegacy', {
+            RecognitionTrafficLightCamera: (v) => sl.updateLight(v),
+        }],
+    ];
+    subs.forEach((x) => {
+        Promise.resolve(signals.watch(x[0], '1', x[1], log)).then((res) => {
+            if (log && res && res.error) log.warn('speed-limit ' + x[0] + ': ' + res.error);
+        }).catch(() => {});
+    });
+}
+
 function createBackgroundRuntime(bg) {
     const { settings, log, dataDir } = bg;
     setLanguage(settings.get('uiLanguage') || 'en');
     installStockBmwFonts(fontsMod, { cacheDir: dataDir, log });
+    startSpeedLimitSignals(bg.signals, log);
 
     // Migrate legacy v0.6/v0.7.0 rightWidgetMode dropdown into widgetMedia + widgetTrip checkboxes once
     if (settings.values && settings.values.rightWidgetMode !== undefined) {
@@ -968,6 +995,15 @@ mgu.run({
             });
             showSliLive();
         }
+
+        require('./speed_limit').onChange((snap) => {
+            if (!diagVisible) return;
+            const c = snap.current;
+            const r1 = tr('Speed limit') + ': ' + (c ? c.limit + ' (' + c.src + ')' : '-') +
+                '  |  cam ' + (snap.cam.limit === null ? '-' : snap.cam.limit) + '  map ' + (snap.map.limit === null ? '-' : snap.map.limit) +
+                (snap.light.raw !== null ? '  |  semafor: ' + sliShort(snap.light.raw) : '');
+            setTwoRow('DIAG_SLI_LIVE', r1, 'cam: ' + sliShort(snap.cam.raw) + '  map: ' + sliShort(snap.map.raw));
+        });
 
         ui.onClick('BTN_SLI_SCAN', () => {
             if (!sliScan) {

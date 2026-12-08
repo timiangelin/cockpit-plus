@@ -161,16 +161,8 @@ function startSpeedLimitSignals(signals, log) {
         ['de.bmw.environmentalmodel.TrafficLightRecognitionFrontCameraLegacy', {
             RecognitionTrafficLightCamera: (v) => sl.updateLight(v),
         }],
-        // head-unit side candidates (they have getters, so they are also polled every 3 s)
-        ['de.bmw.infotainment.fasus.FASuS', {
-            statusNextSpeedLimitRecognition: (v) => sl.updateProbe('fasNext', v),
-            statusRoadSignConfigStatus: (v) => sl.updateProbe('fasCfg', v),
-        }, { pollMs: 3000 }],
-        ['de.bmw.infotainment.navigation.ADAS', {
-            trafficSignNavGraph2: (v) => sl.updateProbe('adasSign', v),
-        }, { pollMs: 3000 }],
     ];
-    const srcOf = ['cam', 'map', 'light', 'fas', 'adas'];
+    const srcOf = ['cam', 'map', 'light'];
     subs.forEach((x, i) => {
         Promise.resolve(signals.watch(x[0], '1', x[1], log, x[2])).then((res) => {
             sl.setSub(srcOf[i], res);

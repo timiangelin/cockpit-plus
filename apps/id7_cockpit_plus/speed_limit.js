@@ -133,7 +133,7 @@ function setSub(src, res) { subs[src] = res || null; emit(); }
 
 /** 'cam+ map? light-' : + provider answers, ? subscribed but no answer yet, - failed / not on this car */
 function subStatus() {
-    return ['cam', 'map', 'light', 'fas', 'adas'].map((k) => {
+    return ['cam', 'map', 'light'].map((k) => {
         const r = subs[k];
         if (r === undefined) return k + '.';
         if (!r || r.error) return k + '-';

@@ -869,7 +869,6 @@ mgu.run({
             sliScan = null;
             sliIndex = 0;
             ui.text('BTN_SLI_SCAN', tr('Find speed limit signal'));
-            startSliLive();
             diagVisible = true;
             runtime.diagVisible = true;
             hub.syncDemand(settings.values, { diagVisible: true });

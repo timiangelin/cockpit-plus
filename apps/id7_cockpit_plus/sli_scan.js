@@ -132,6 +132,54 @@ function structured(text) {
     return res;
 }
 
+/**
+ * The real SOME/IP view: db.interfaces[id] = { fields, events, methods, extends } (what MainApp's
+ * installer checks an app against) and db.instanceIDs[id] = { name: id }. Lists every field / event
+ * an app can actually subscribe to whose name or type looks like a speed limit, a sign or a traffic
+ * light, with its r/s capability and the interface's instance names.
+ * [{ iface, instances: [..], items: ['field:x(rs)', 'event:y'] }]
+ */
+function liveScan(text) {
+    let db;
+    try { db = JSON.parse(text); } catch (e) { return null; }
+    if (!db || typeof db.interfaces !== 'object' || !db.interfaces) return null;
+    const ifs = db.interfaces, ids = db.instanceIDs || {};
+    const typeRe = /speed_?limit|trafficsign|traffic_?light|signrecognition/i;
+    function members(ifd, key, depth) {
+        const base = ifd && ifd.extends && depth < 20 ? ifs[ifd.extends] : null;
+        const own = ifd ? ifd[key] : null;
+        const out = base ? members(base, key, depth + 1) : {};
+        if (Array.isArray(own)) own.forEach((e) => { if (e && e.name) out[e.name] = e; });
+        else if (own && typeof own === 'object') Object.keys(own).forEach((k) => { out[k] = own[k]; });
+        return out;
+    }
+    function typeText(def) {
+        let t = '';
+        try { t = JSON.stringify(def); } catch (e) { t = ''; }
+        return t.length > 4000 ? t.slice(0, 4000) : t;
+    }
+    const res = [];
+    Object.keys(ifs).forEach((id) => {
+        const items = [];
+        const f = members(ifs[id], 'fields', 0), ev = members(ifs[id], 'events', 0);
+        Object.keys(f).forEach((n) => {
+            const d = f[n] || {};
+            if (TERMS.test(n) || typeRe.test(typeText(d))) {
+                const cap = (d.getter ? 'r' : '') + (d.notifier ? 's' : '') + (d.setter ? 'w' : '');
+                items.push('field:' + n + '(' + (cap || '-') + ')');
+            }
+        });
+        Object.keys(ev).forEach((n) => {
+            if (TERMS.test(n) || typeRe.test(typeText(ev[n]))) items.push('event:' + n);
+        });
+        if (items.length) {
+            const inst = ids[id] && typeof ids[id] === 'object' ? Object.keys(ids[id]) : [];
+            res.push({ iface: id, instances: inst, items });
+        }
+    });
+    return res;
+}
+
 /** One entry per interface: { iface, count, fields: [lower-case member-like names] }, most matches first. */
 function groupByInterface(matches) {
     const by = Object.create(null), order = [];
@@ -150,9 +198,13 @@ function scan(dataDir) {
     const cat = readCatalog();
     if (!cat) return { ok: false, error: 'catalog not readable', matches: [], groups: [] };
     const matches = scanText(cat.text);
+    const live = liveScan(cat.text);
     const tree = structured(cat.text);
-    // prefer the parsed view (real attribute / event names); fall back to the plain-text one
-    const groups = tree.length
+    // best: the real SOME/IP fields / events (subscribable); then the parsed view; then plain text
+    const groups = live && live.length
+        ? live.map((g) => ({ iface: g.iface, count: g.items.length, live: true,
+            fields: ['inst:' + (g.instances.join('/') || '?')].concat(g.items) }))
+        : tree.length
         ? tree.map((t) => ({ iface: t.iface, count: t.members.length, fields: t.members.map((m) => m.kind + ':' + m.name),
             // real SOME/IP members (fields / events / attributes / broadcasts) first; type
             // definitions ("members") and sensor "outputs" cannot be subscribed from an app
@@ -160,6 +212,7 @@ function scan(dataDir) {
             .sort((a, b) => (b.live - a.live) || (b.count - a.count))
         : groupByInterface(matches);
     const lines = ['# sli-scan ' + new Date().toISOString() + ' ' + cat.file + ' (' + cat.text.length + ' bytes)']
+        .concat((live || []).map((g) => 'LIVE\t' + g.iface + '\t' + g.instances.join('/') + '\t' + g.items.join(' ')))
         .concat(matches.map((x, i) => (i + 1) + '\t' + x.iface + '\t' + x.field));
     const body = lines.join('\n') + '\n';
     const targets = ['/tmp/sli-scan.txt'];
@@ -168,7 +221,7 @@ function scan(dataDir) {
     for (let i = 0; i < targets.length; i++) {
         try { fs.writeFileSync(targets[i], body); if (!savedPath) savedPath = targets[i]; } catch (e) { /* best effort */ }
     }
-    return { ok: true, file: cat.file, size: cat.text.length, matches, groups, parsed: tree.length > 0, savedPath };
+    return { ok: true, file: cat.file, size: cat.text.length, matches, groups, parsed: !!(live && live.length) || tree.length > 0, savedPath };
 }
 
-module.exports = { scan, scanText, structured, groupByInterface, TERMS };
+module.exports = { scan, scanText, structured, liveScan, groupByInterface, TERMS };

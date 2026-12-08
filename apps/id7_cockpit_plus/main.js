@@ -1012,6 +1012,43 @@ mgu.run({
         // the "available" flags change without a value: refresh the row every 2 s while DIAG is open
         setInterval(() => { if (diagVisible) showSpeedLimitRow(require('./speed_limit').snapshot()); }, 2000);
 
+        // front camera speed limit, read-only UDS scan (cam_scan.js)
+        let camScan = null;
+        function showCamRow() {
+            if (!camScan) { setTwoRow('DIAG_CAM', 'Camera: apasa butonul de scanare', 'doar citire, dureaza cateva minute'); return; }
+            const r = camScan.rows();
+            setTwoRow('DIAG_CAM', r[0], r[1]);
+            const st = camScan.state;
+            ui.text('BTN_CAM_SCAN', st === 'scan' || st === 'discover' ? 'Opreste scanarea camerei'
+                : st === 'watch' ? 'Opreste urmarirea camerei' : 'Scaneaza camera (limita viteza)');
+        }
+        setInterval(() => {
+            if (!camScan) return;
+            if (camScan.state === 'watch') camScan.watchTick().catch(() => {});
+            if (diagVisible) showCamRow();
+        }, 2000);
+        ui.onClick('BTN_CAM_SCAN', () => {
+            if (camScan && (camScan.state === 'scan' || camScan.state === 'discover' || camScan.state === 'watch')) {
+                camScan.stop();
+                showCamRow();
+                return;
+            }
+            let link = hub.diag;
+            if (!link) {
+                try {
+                    const { ReadOnlyDiag } = require('./kit/readonly-diag');
+                    link = new ReadOnlyDiag(ctx.signals || (hub.ctx && hub.ctx.signals), log, { gapMs: 25, silentAfter: 10 });
+                    hub.diag = link;
+                } catch (e) { link = null; }
+            }
+            const { CamScan } = require('./cam_scan');
+            camScan = new CamScan(link, log, ctx.dataDir);
+            showCamRow();
+            Promise.resolve(link && !link.ready && link.init ? link.init() : null)
+                .then(() => camScan.start()).catch((e) => { camScan.state = 'error'; camScan.msg = String(e && e.message || e); })
+                .then(() => { if (diagVisible) showCamRow(); });
+        });
+
         ui.onClick('BTN_SLI_SCAN', () => {
             if (!sliScan) {
                 try { sliScan = require('./sli_scan').scan(ctx.dataDir); } catch (e) { sliScan = { ok: false, matches: [], groups: [] }; }

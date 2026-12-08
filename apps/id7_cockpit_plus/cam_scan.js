@@ -45,7 +45,7 @@ class CamScan {
         try {
             if (!this.link || !this.link.available) { this._fail('legatura de diagnoza indisponibila'); return; }
             this.state = 'discover';
-            const units = await this.link.discover();
+            const units = await this._ask(() => this.link.discover()).catch(() => null);
             this.units = units ? Array.from(units.keys()).sort((a, b) => a - b) : [];
             if (this.units.length && this.units.indexOf(this.ecu) < 0) this.msg = 'camera ' + h(this.ecu) + ' nu apare in lista, incerc oricum';
             if (this.link.wake) this.link.wake(this.ecu);
@@ -70,8 +70,21 @@ class CamScan {
         }
     }
 
+    /** A request through a busy transport (another app on the line): wait and ask again, up to ~1 min. */
+    async _ask(fn) {
+        for (let i = 0; ; i++) {
+            try { const r = await fn(); this.busyWait = 0; return r; } catch (e) {
+                const m = String(e && e.message || e);
+                if (!/TEMPORARILY|BUSY|busy/.test(m) || i >= 30 || this.stopped) throw e;
+                this.busyWait = i + 1;
+                this.busyTotal = (this.busyTotal || 0) + 1;
+                await new Promise((res) => setTimeout(res, 2000));
+            }
+        }
+    }
+
     async _readBatch(dids) {
-        const r = await this.link.readMany(this.ecu, dids, 1500);
+        const r = await this._ask(() => this.link.readMany(this.ecu, dids, 1500));
         if (r === undefined) return 'abort';
         if (!r) {
             if (this.link.silent && this.link.silent(this.ecu)) {
@@ -99,7 +112,7 @@ class CamScan {
     }
 
     async _readOne(did) {
-        const r = await this.link.read(this.ecu, did, 1500);
+        const r = await this._ask(() => this.link.read(this.ecu, did, 1500));
         if (r === undefined) return 'abort';
         if (r && r[0] === 0x62 && ((r[1] << 8) | r[2]) === did) this.found.set(did, r.slice(3));
         else if (r && r[0] === 0x7F && r[2] !== 0x31) this.refused[h(r[2])] = (this.refused[h(r[2])] || 0) + 1;
@@ -126,7 +139,8 @@ class CamScan {
             for (let i = 0; i < Math.min(WATCH_PER_TICK, dids.length); i++) slice.push(dids[(this.watchPos + i) % dids.length]);
             this.watchPos = (this.watchPos + slice.length) % dids.length;
             for (const did of slice) {
-                const r = await this.link.read(this.ecu, did, 1500);
+                let r;
+                try { r = await this._ask(() => this.link.read(this.ecu, did, 1500)); } catch (e) { continue; }
                 if (r === undefined) return;
                 if (!r || r[0] !== 0x62) continue;
                 const bytes = r.slice(3);
@@ -165,9 +179,11 @@ class CamScan {
         switch (this.state) {
         case 'idle': return ['Camera ' + ecu + ': apasa butonul de scanare', 'doar citire (22), dureaza cateva minute'];
         case 'discover': return ['Camera ' + ecu + ': caut unitatile...', ' '];
-        case 'scan': return ['Camera ' + ecu + ': scanez ' + pct + '% | ' + this.found.size + ' identificatori',
+        case 'scan': return ['Camera ' + ecu + ': scanez ' + pct + '% | ' + this.found.size + ' identificatori' +
+            (this.busyWait ? ' | linie ocupata, astept (' + this.busyWait + ')' : ''),
             (this.msg ? this.msg + ' | ' : '') + units];
-        case 'error': return ['Camera ' + ecu + ': ' + this.msg, units || ' '];
+        case 'error': return ['Camera ' + ecu + ': ' + (/TEMPORARILY/.test(this.msg) ? 'linia de diagnoza e ocupata de alta aplicatie' : this.msg),
+            (/TEMPORARILY/.test(this.msg) ? 'opreste Ambient config si incearca din nou | ' : '') + (units || ' ')];
         case 'done': return ['Camera ' + ecu + ': ' + this.found.size + ' identificatori, niciun candidat', refusedText(this.refused) || units || ' '];
         default: {
             const top = this.ranked().slice(0, 5).map((c) => h(c.did, 4) + '[' + c.idx + ']=' + c.cur + (c.seen.length > 1 ? ' (' + c.seen.join('>') + ')' : ''));

@@ -866,6 +866,9 @@ mgu.run({
         });
 
         ui.onClick('BTN_DIAG', () => {
+            sliScan = null;
+            sliIndex = 0;
+            ui.text('BTN_SLI_SCAN', tr('Find speed limit signal'));
             diagVisible = true;
             runtime.diagVisible = true;
             hub.syncDemand(settings.values, { diagVisible: true });
@@ -891,30 +894,46 @@ mgu.run({
             }).catch(() => {});
         });
 
-        // Speed limit finder: 1st press reads the car's SOME/IP catalog, every next press shows the next match
+        // Speed limit finder: 1st press reads the car's SOME/IP catalog, every next press shows the next
+        // interface (full name over two rows) and, below, its speed-limit members. Opening DIAG starts over.
         let sliScan = null;
         let sliIndex = 0;
+        function splitName(name, max) {
+            if (name.length <= max) return [name, ''];
+            let cut = name.lastIndexOf('.', max);
+            if (cut < max / 2) cut = max;
+            return [name.slice(0, cut), name.slice(cut)];
+        }
         function showSliMatch() {
             if (!sliScan || !sliScan.ok) {
                 setTwoRow('DIAG_SLI', tr('Speed limit signal'), tr('Catalog not readable'));
+                setTwoRow('DIAG_SLI_FIELDS', '-', '-');
                 ui.text('BTN_SLI_SCAN', tr('Find speed limit signal'));
                 return;
             }
-            const n = sliScan.matches.length;
+            const groups = sliScan.groups || [];
+            const n = groups.length;
             if (!n) {
                 setTwoRow('DIAG_SLI', tr('Speed limit signal'), tr('No match found') + ' (' + sliScan.size + ' B)');
+                setTwoRow('DIAG_SLI_FIELDS', '-', '-');
                 ui.text('BTN_SLI_SCAN', tr('Find speed limit signal'));
                 return;
             }
-            const m = sliScan.matches[sliIndex % n];
-            setTwoRow('DIAG_SLI', (sliIndex % n + 1) + '/' + n + '  ' + m.iface, m.field);
+            const g = groups[sliIndex % n];
+            const parts = splitName(g.iface, 60);
+            setTwoRow('DIAG_SLI', (sliIndex % n + 1) + '/' + n + '  ' + parts[0], parts[1] || ' ');
+            const f = g.fields.join(', ');
+            let fc = f.length > 65 ? f.lastIndexOf(", ", 65) : -1;
+            if (fc < 20) fc = f.length > 65 ? 65 : f.length;
+            const fp = [f.slice(0, fc), f.slice(fc).replace(/^,\s*/, '')];
+            setTwoRow('DIAG_SLI_FIELDS', (sliScan.parsed ? 'JSON ' : 'TXT ') + g.count + ': ' + (fp[0] || '-'), fp[1] || ' ');
             ui.text('BTN_SLI_SCAN', tr('Next result') + ' (' + ((sliIndex + 1) % n + 1) + '/' + n + ')');
         }
         ui.onClick('BTN_SLI_SCAN', () => {
             if (!sliScan) {
-                try { sliScan = require('./sli_scan').scan(ctx.dataDir); } catch (e) { sliScan = { ok: false, matches: [] }; }
+                try { sliScan = require('./sli_scan').scan(ctx.dataDir); } catch (e) { sliScan = { ok: false, matches: [], groups: [] }; }
                 sliIndex = 0;
-                if (sliScan.ok) log.info('sli-scan: ' + sliScan.matches.length + ' matches, saved ' + sliScan.savedPath);
+                if (sliScan.ok) log.info('sli-scan: ' + sliScan.groups.length + ' interfaces, saved ' + sliScan.savedPath);
             } else {
                 sliIndex++;
             }

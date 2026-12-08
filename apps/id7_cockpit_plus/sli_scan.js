@@ -63,10 +63,85 @@ function scanText(text) {
     return out;
 }
 
+/**
+ * The catalog parsed as JSON (any layout): every object that names an interface ("de.bmw.x.y")
+ * and, inside it, the member names (attributes / events / methods...) that look like a speed limit.
+ * [{ iface, members: [{ kind, name }] }]
+ */
+function structured(text) {
+    let db;
+    try { db = JSON.parse(text); } catch (e) { return []; }
+    const full = /^de\.bmw\.[A-Za-z0-9_]+(?:\.[A-Za-z0-9_]+)+$/;
+    const res = [];
+    function ifaceName(o) {
+        const keys = Object.keys(o);
+        for (let i = 0; i < keys.length; i++) {
+            const v = o[keys[i]];
+            if (typeof v === 'string' && full.test(v) && (keys[i] === 'name' || keys[i] === 'id' || keys[i] === 'interface' || keys[i] === 'fqn')) return v;
+        }
+        return null;
+    }
+    function collect(o, kind, out, depth) {
+        if (!o || typeof o !== 'object' || depth > 12) return;
+        if (Array.isArray(o)) { for (let i = 0; i < o.length; i++) collect(o[i], kind, out, depth + 1); return; }
+        if (depth > 0 && ifaceName(o)) return; // a nested interface: not ours
+        const n = o.name;
+        if (typeof n === 'string' && /^[a-z]/.test(n) && TERMS.test(n)) out.push({ kind: kind || '?', name: n });
+        const keys = Object.keys(o);
+        for (let i = 0; i < keys.length; i++) {
+            const v = o[keys[i]];
+            if (v && typeof v === 'object') collect(v, Array.isArray(v) ? keys[i] : kind, out, depth + 1);
+        }
+    }
+    (function walk(o, depth) {
+        if (!o || typeof o !== 'object' || depth > 8) return;
+        if (Array.isArray(o)) { for (let i = 0; i < o.length; i++) walk(o[i], depth + 1); return; }
+        const name = ifaceName(o);
+        if (name) {
+            const members = [];
+            collect(o, null, members, 0);
+            if (members.length) res.push({ iface: name, members });
+            return;
+        }
+        const keys = Object.keys(o);
+        for (let i = 0; i < keys.length; i++) {
+            const k = keys[i], v = o[k];
+            if (full.test(k) && v && typeof v === 'object') { // { "de.bmw.x.Y": { ... } } layout
+                const members = [];
+                collect(v, null, members, 1);
+                if (members.length) res.push({ iface: k, members });
+            } else {
+                walk(v, depth + 1);
+            }
+        }
+    })(db, 0);
+    return res;
+}
+
+/** One entry per interface: { iface, count, fields: [lower-case member-like names] }, most matches first. */
+function groupByInterface(matches) {
+    const by = Object.create(null), order = [];
+    for (let i = 0; i < matches.length; i++) {
+        const m = matches[i];
+        if (!by[m.iface]) { by[m.iface] = { iface: m.iface, count: 0, fields: [] }; order.push(by[m.iface]); }
+        const g = by[m.iface];
+        g.count++;
+        if (/^[a-z]/.test(m.field) && g.fields.indexOf(m.field) < 0) g.fields.push(m.field);
+    }
+    order.sort((a, b) => b.count - a.count);
+    return order;
+}
+
 function scan(dataDir) {
     const cat = readCatalog();
-    if (!cat) return { ok: false, error: 'catalog not readable', matches: [] };
+    if (!cat) return { ok: false, error: 'catalog not readable', matches: [], groups: [] };
     const matches = scanText(cat.text);
+    const tree = structured(cat.text);
+    // prefer the parsed view (real attribute / event names); fall back to the plain-text one
+    const groups = tree.length
+        ? tree.map((t) => ({ iface: t.iface, count: t.members.length, fields: t.members.map((m) => m.kind + ':' + m.name) }))
+            .sort((a, b) => b.count - a.count)
+        : groupByInterface(matches);
     const lines = ['# sli-scan ' + new Date().toISOString() + ' ' + cat.file + ' (' + cat.text.length + ' bytes)']
         .concat(matches.map((x, i) => (i + 1) + '\t' + x.iface + '\t' + x.field));
     const body = lines.join('\n') + '\n';
@@ -76,7 +151,7 @@ function scan(dataDir) {
     for (let i = 0; i < targets.length; i++) {
         try { fs.writeFileSync(targets[i], body); if (!savedPath) savedPath = targets[i]; } catch (e) { /* best effort */ }
     }
-    return { ok: true, file: cat.file, size: cat.text.length, matches, savedPath };
+    return { ok: true, file: cat.file, size: cat.text.length, matches, groups, parsed: tree.length > 0, savedPath };
 }
 
-module.exports = { scan, scanText, TERMS };
+module.exports = { scan, scanText, structured, groupByInterface, TERMS };

@@ -2,7 +2,7 @@
   "id": "id7_cockpit_plus",
   "title": "Cockpit+",
   "description": "Cockpit+ pentru BMW iDrive 7 (KOMBI4 + HUD), interfata in romana: harta FullView pe tot bordul, harta mica in centru, mod original, card de viraj, ora sosirii si navigatie pe HUD",
-  "version": "0.9.33",
+  "version": "0.9.34",
   "autostart": true,
   "license": "GPL-3.0-only",
   "vendor": "idrive7-cockpit-plus",
@@ -260,6 +260,15 @@
       "_broadcasts": [
         "RecognitionTrafficLightCamera"
       ]
+    },
+    "de.bmw.infotainment.fasus.FASuS": {
+      "_optional": "driver assistance status (speed limit recognition probe)",
+      "statusNextSpeedLimitRecognition": "rs",
+      "statusRoadSignConfigStatus": "rs"
+    },
+    "de.bmw.infotainment.navigation.ADAS": {
+      "_optional": "navigation ADAS traffic sign (speed limit probe)",
+      "trafficSignNavGraph2": "r"
     }
   },
   "screens": [

@@ -15,6 +15,7 @@ const state = {
     cam: { limit: null, raw: null, at: 0 },
     map: { limit: null, raw: null, at: 0, unit: null },
     light: { raw: null, at: 0 },
+    probe: {},  // extra candidates: name -> latest raw value
 };
 const listeners = [];
 // subscription results from signals.watch (available / error), per source: cam, map, light
@@ -117,14 +118,22 @@ function level(speedKmh, now) {
 }
 
 function snapshot() {
-    return { cam: state.cam, map: state.map, light: state.light, current: current() };
+    return { cam: state.cam, map: state.map, light: state.light, probe: state.probe, current: current() };
+}
+
+function updateProbe(name, v) {
+    state.probe[name] = v;
+    // a usable limit in a probe counts as a map-type fallback
+    const l = pickLimit(v);
+    if (l !== null && state.map.limit === null) { state.map.limit = l; state.map.at = Date.now(); state.map.raw = v; }
+    emit();
 }
 
 function setSub(src, res) { subs[src] = res || null; emit(); }
 
 /** 'cam+ map? light-' : + provider answers, ? subscribed but no answer yet, - failed / not on this car */
 function subStatus() {
-    return ['cam', 'map', 'light'].map((k) => {
+    return ['cam', 'map', 'light', 'fas', 'adas'].map((k) => {
         const r = subs[k];
         if (r === undefined) return k + '.';
         if (!r || r.error) return k + '-';
@@ -134,4 +143,4 @@ function subStatus() {
 
 function onChange(fn) { if (typeof fn === 'function') listeners.push(fn); }
 
-module.exports = { setSub, subStatus, updateCam, updateMap, updateMapUnit, updateLight, current, level, snapshot, onChange, pickLimit };
+module.exports = { updateProbe, setSub, subStatus, updateCam, updateMap, updateMapUnit, updateLight, current, level, snapshot, onChange, pickLimit };

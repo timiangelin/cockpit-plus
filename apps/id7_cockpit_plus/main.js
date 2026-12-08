@@ -161,10 +161,18 @@ function startSpeedLimitSignals(signals, log) {
         ['de.bmw.environmentalmodel.TrafficLightRecognitionFrontCameraLegacy', {
             RecognitionTrafficLightCamera: (v) => sl.updateLight(v),
         }],
+        // head-unit side candidates (they have getters, so they are also polled every 3 s)
+        ['de.bmw.infotainment.fasus.FASuS', {
+            statusNextSpeedLimitRecognition: (v) => sl.updateProbe('fasNext', v),
+            statusRoadSignConfigStatus: (v) => sl.updateProbe('fasCfg', v),
+        }, { pollMs: 3000 }],
+        ['de.bmw.infotainment.navigation.ADAS', {
+            trafficSignNavGraph2: (v) => sl.updateProbe('adasSign', v),
+        }, { pollMs: 3000 }],
     ];
-    const srcOf = ['cam', 'map', 'light'];
+    const srcOf = ['cam', 'map', 'light', 'fas', 'adas'];
     subs.forEach((x, i) => {
-        Promise.resolve(signals.watch(x[0], '1', x[1], log)).then((res) => {
+        Promise.resolve(signals.watch(x[0], '1', x[1], log, x[2])).then((res) => {
             sl.setSub(srcOf[i], res);
             if (log && res && res.error) log.warn('speed-limit ' + x[0] + ': ' + res.error);
         }).catch((e) => { sl.setSub(srcOf[i], { error: String(e) }); });
@@ -1003,8 +1011,10 @@ mgu.run({
             const r1 = tr('Speed limit') + ': ' + (c ? c.limit + ' (' + c.src + ')' : '-') +
                 '  |  cam ' + (snap.cam.limit === null ? '-' : snap.cam.limit) + '  map ' + (snap.map.limit === null ? '-' : snap.map.limit) +
                 (snap.light.raw !== null ? '  |  semafor: ' + sliShort(snap.light.raw) : '');
+            const pr = Object.keys(snap.probe || {}).map((k) => k + ': ' + sliShort(snap.probe[k])).join('  ');
             setTwoRow('DIAG_SLI_LIVE', r1 + '  |  ' + require('./speed_limit').subStatus(),
-                'cam: ' + sliShort(snap.cam.raw) + '  map: ' + sliShort(snap.map.raw));
+                'cam: ' + sliShort(snap.cam.raw) + '  map: ' + sliShort(snap.map.raw) +
+                '  light: ' + sliShort(snap.light.raw) + (pr ? '  ' + pr : ''));
         }
         require('./speed_limit').onChange((snap) => { if (diagVisible) showSpeedLimitRow(snap); });
         // the "available" flags change without a value: refresh the row every 2 s while DIAG is open

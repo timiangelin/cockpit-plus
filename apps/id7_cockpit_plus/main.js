@@ -891,6 +891,36 @@ mgu.run({
             }).catch(() => {});
         });
 
+        // Speed limit finder: 1st press reads the car's SOME/IP catalog, every next press shows the next match
+        let sliScan = null;
+        let sliIndex = 0;
+        function showSliMatch() {
+            if (!sliScan || !sliScan.ok) {
+                setTwoRow('DIAG_SLI', tr('Speed limit signal'), tr('Catalog not readable'));
+                ui.text('BTN_SLI_SCAN', tr('Find speed limit signal'));
+                return;
+            }
+            const n = sliScan.matches.length;
+            if (!n) {
+                setTwoRow('DIAG_SLI', tr('Speed limit signal'), tr('No match found') + ' (' + sliScan.size + ' B)');
+                ui.text('BTN_SLI_SCAN', tr('Find speed limit signal'));
+                return;
+            }
+            const m = sliScan.matches[sliIndex % n];
+            setTwoRow('DIAG_SLI', (sliIndex % n + 1) + '/' + n + '  ' + m.iface, m.field);
+            ui.text('BTN_SLI_SCAN', tr('Next result') + ' (' + ((sliIndex + 1) % n + 1) + '/' + n + ')');
+        }
+        ui.onClick('BTN_SLI_SCAN', () => {
+            if (!sliScan) {
+                try { sliScan = require('./sli_scan').scan(ctx.dataDir); } catch (e) { sliScan = { ok: false, matches: [] }; }
+                sliIndex = 0;
+                if (sliScan.ok) log.info('sli-scan: ' + sliScan.matches.length + ' matches, saved ' + sliScan.savedPath);
+            } else {
+                sliIndex++;
+            }
+            showSliMatch();
+        });
+
         ui.onVisible((name, shown) => {
             if (name === 'MAIN') {
                 mainVisible = shown;

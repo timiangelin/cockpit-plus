@@ -19,7 +19,7 @@ const {
   deactivate
 } = require(path.join(ROOT, 'tools', 'cockpit-fullview', 'files', 'cockpit_fullview.js'));
 const { readTarEntries, verifyToolPackage, loadExtraCatalogEntries } = require(path.join(ROOT, 'release', 'build_catalog.js'));
-const { patchIdriveApps, patchMguStore } = require(path.join(ROOT, 'native', 'fullview-patch.js'));
+const { patchIdriveApps } = require(path.join(ROOT, 'native', 'fullview-patch.js'));
 const { EventEmitter } = require('events');
 
 const SAMPLE_ID7_CONF = [
@@ -179,8 +179,8 @@ function testActivateNoOpWhenWazeAbsent() {
 
 function testAppRequiresAndSchema2Catalog() {
   const appJson = JSON.parse(fs.readFileSync(path.join(ROOT, 'apps', 'id7_cockpit_plus', 'app.json'), 'utf8'));
-  assert.strictEqual(appJson.requires['cluster-render'], '2.9.9');
-  assert.strictEqual(appJson.requires['waze-on-cluster'], '2.9.5');
+  assert.strictEqual(appJson.requires['cluster-render'], '2.9.11');
+  assert.strictEqual(appJson.requires['waze-on-cluster'], '2.9.8');
   assert.strictEqual(appJson.requires['cockpit-fullview'], '1.2.0');
 
   const dryRes = childProcess.execFileSync(
@@ -325,21 +325,47 @@ function testFullviewUpstreamPatcherAndExtraCatalog() {
   fs.writeFileSync(path.join(wocDir, 'waze-on-cluster.conf'), 'tex_size = 1088x480\nhosted_vpp_scale = 0\nalways_packed = 0\nidle_ms = 60000\nstall_ms = 6000\n', 'utf8');
   fs.writeFileSync(
     path.join(wocDir, 'patch', 'patchd.js'),
-    "function planArgs(panel, mode, unproven) {\n    var args = ['--panel', panel, '--coding', CODING].concat(unproven ? ['--unproven'] : []);\n    return args;\n}\nvar keep = rec && rec.enabled === true && Array.isArray(rec.args) && rec.args.length ? rec.args : null;\n",
+    "function planArgs(panel, mode) {\n    var args = ['--panel', panel];\n    return args;\n}\nvar keep = rec && rec.enabled === true && Array.isArray(rec.args) && rec.args.length ? rec.args : null;\n",
     'utf8'
   );
   fs.writeFileSync(
-    path.join(wocDir, 'patch', 'carplay_locate.js'),
-    "var ALT_URL = 'maps:/car/instrumentcluster';\nvar SHOWUI_URL = ALT_URL + '?showETA=yes';\n",
+    path.join(wocDir, 'patch', 'carplay_patch.js'),
+    [
+      'var RES_DEFAULT = { w: 1088, h: 480, mmw: 138, mmh: 61 };',
+      'function resState(buf, r) {',
+      '    var g = readRes(buf, r);',
+      '    var ours = g.mmw === RES_DEFAULT.mmw && g.mmh === RES_DEFAULT.mmh;',
+      '    return ours;',
+      '}',
+      'function resFor(panel, res, safe) {',
+      '    var w = 1632, h = 720, d = { safew: 100, safeh: 100, safex: 0, safey: 0 };',
+      '    var g = { w: w, h: h, mmw: RES_DEFAULT.mmw, mmh: RES_DEFAULT.mmh, safew: d.safew, safeh: d.safeh, safex: d.safex, safey: d.safey };',
+      '    return g;',
+      '}'
+    ].join('\n'),
+    'utf8'
+  );
+  fs.writeFileSync(
+    path.join(wocDir, 'src', 'map_feed.h'),
+    'class MapFeed {\n    const char *unpacked_why_ = nullptr;   /* why always_packed did not apply, as last logged */\n};\n',
     'utf8'
   );
   fs.writeFileSync(
     path.join(wocDir, 'src', 'map_feed.cpp'),
     [
+      'namespace {',
+      'const char *const kNotTaken = "the cluster renderer does not take it";',
+      '',
+      '}  // namespace',
       '    } else if (cfg_.target == "hud" && cfg_.scale_down) {',
       '        shape_.radius = cfg_.hud_round_corners ? (sh / 12 > 6 ? sh / 12 : 6) : 0;',
       '        shape_.black = cfg_.hud_black_background;',
-      '    }'
+      '    }',
+      'void MapFeed::poll(int64_t now_ms) {',
+      '    send_pending(now_ms);',
+      '    if (connected_ && !client_.connected()) {',
+      '    }',
+      '}'
     ].join('\n'),
     'utf8'
   );
@@ -349,14 +375,14 @@ function testFullviewUpstreamPatcherAndExtraCatalog() {
   fs.writeFileSync(path.join(wocAppDir, 'mgu-app.json'), JSON.stringify({ id: 'robertn_waze_cluster', version: '0.6.16' }), 'utf8');
   fs.writeFileSync(
     path.join(wocAppDir, 'src', 'waze_cluster_control.js'),
-    "const SIZE = '1088x480';\nconst SAFE = '504x368+286+72';\nfunction outdated(ps) { return !!((ps.mode && ps.mode !== 'avb') || (ps.panel && ps.panel !== 'high') || (ps.res && ps.res !== SIZE) || (ps.safe && ps.safe !== SAFE) || ps.mapurl === 'no-eta'); }\n",
+    "const SIZE = '1088x480';\nconst SAFE = '504x368+286+72';\nfunction _outdated(ps) { return !!((ps.mode && ps.mode !== 'avb') || (ps.panel && ps.panel !== 'high') || (ps.res && ps.res !== SIZE) || ps.safe || ps.mapurl === 'outdated'); }\n",
     'utf8'
   );
 
   const res = patchIdriveApps(idriveRoot);
-  assert.strictEqual(res.clusterRenderVersion, '2.9.9');
-  assert.strictEqual(res.wazeOnClusterVersion, '2.9.5');
-  assert.strictEqual(res.robertnWazeAppVersion, '0.6.17');
+  assert.strictEqual(res.clusterRenderVersion, '2.9.11');
+  assert.strictEqual(res.wazeOnClusterVersion, '2.9.8');
+  assert.strictEqual(res.robertnWazeAppVersion, '0.7.1');
   assert.strictEqual(fs.readFileSync(path.join(crDir, 'kit', 'yuv_atlas.cpp'), 'utf8'), origAtlas, 'kit/yuv_atlas.cpp must stay untouched for upstream TraceGpu shader hash parity');
   assert.strictEqual(fs.readFileSync(path.join(crDir, 'kit', 'block_pack.cpp'), 'utf8'), origBlock, 'kit/block_pack.cpp must stay untouched for upstream TraceGpu shader hash parity');
   assert.ok(fs.readFileSync(path.join(crDir, 'src', 'video_layer.h'), 'utf8').includes('kMaskAtlasFragmentShader'));
@@ -366,19 +392,29 @@ function testFullviewUpstreamPatcherAndExtraCatalog() {
   assert.ok(vlCppOut.includes('ax < 620.0 - fPx * 1.4') && vlCppOut.includes('-42.11') && vlCppOut.includes('topY = 86.0 + 26.0 * tTop * tTop') && vlCppOut.includes('botY = 606.0 - 8.0 * tBot * tBot') && vlCppOut.includes('dayBoost') && vlCppOut.includes('fSide') && vlCppOut.includes('fTop') && vlCppOut.includes('fBot'));
   assert.ok(vlCppOut.includes('halfW = 560.0 - 220.0 * aDy') && vlCppOut.includes('sqrt(dy * dy + 0.025)') && !vlCppOut.includes('leftX = 612.0') && vlCppOut.includes('112.0 - wy') && vlCppOut.includes('wy - 608.0'));
   assert.ok(vlCppOut.includes('VideoLayer::set_mask()'));
+  assert.ok(vlCppOut.includes('(!atlas_quad_ && !block_quad_)'));
+  assert.ok(vlCppOut.includes('(atlas_quad_ || block_quad_)'));
+  assert.ok(vlCppOut.includes('if (p_.always_packed)\n        masked_quads_ = ok && masked;'));
+  assert.ok(vlCppOut.includes('p_.always_packed ? (mask_fx_[1] != 0)'));
   const mfOut = fs.readFileSync(path.join(wocDir, 'src', 'map_feed.cpp'), 'utf8');
-  assert.ok(mfOut.includes('COCKPIT_NATIVE_MAP_ZOOM') && mfOut.includes('cfg_.video.w * 7u / 10u'));
+  assert.ok(mfOut.includes('COCKPIT_NATIVE_MAP_ZOOM') && mfOut.includes('read_cockpit_native_zoom_pct()') && mfOut.includes('remake_layer()'));
+  const mfhOut = fs.readFileSync(path.join(wocDir, 'src', 'map_feed.h'), 'utf8');
+  assert.ok(mfhOut.includes('native_zoom_pct_') && mfhOut.includes('last_zoom_check_ms_'));
+  const cpOut = fs.readFileSync(path.join(wocDir, 'patch', 'carplay_patch.js'), 'utf8');
+  assert.ok(cpOut.includes('COCKPIT_PROPORTIONAL_MM') && cpOut.includes('w === 1632 && h === 720') && cpOut.includes('207') && cpOut.includes('92'));
   assert.ok(fs.readFileSync(path.join(crDir, 'src', 'compositor.h'), 'utf8').includes('mask_effects()'));
   assert.ok(fs.readFileSync(path.join(crDir, 'src', 'compositor.cpp'), 'utf8').includes('Compositor::mask_effects()'));
   assert.ok(fs.readFileSync(path.join(crDir, 'src', 'compositor.cpp'), 'utf8').includes('h.edge.any()'));
   assert.ok(fs.readFileSync(path.join(crDir, 'src', 'server.cpp'), 'utf8').includes('"host_mask"'));
   assert.strictEqual(JSON.parse(fs.readFileSync(path.join(crDir, 'component.json'), 'utf8')).uninstallable, true);
   assert.strictEqual(JSON.parse(fs.readFileSync(path.join(wocDir, 'component.json'), 'utf8')).uninstallable, true);
-  assert.strictEqual(JSON.parse(fs.readFileSync(path.join(wocAppDir, 'package', 'package.json'), 'utf8')).version, '0.6.17');
-  assert.strictEqual(JSON.parse(fs.readFileSync(path.join(wocAppDir, 'mgu-app.json'), 'utf8')).version, '0.6.17');
+  assert.strictEqual(JSON.parse(fs.readFileSync(path.join(wocAppDir, 'package', 'package.json'), 'utf8')).version, '0.7.1');
+  assert.strictEqual(JSON.parse(fs.readFileSync(path.join(wocAppDir, 'mgu-app.json'), 'utf8')).version, '0.7.1');
   assert.ok(fs.readFileSync(path.join(wocAppDir, 'src', 'waze_cluster_control.js'), 'utf8').includes("ps.res !== '1632x720'"));
-  assert.ok(fs.readFileSync(path.join(wocAppDir, 'src', 'waze_cluster_control.js'), 'utf8').includes("ps.safe !== '840x570+396+40'"));
-  assert.ok(fs.readFileSync(path.join(wocDir, 'patch', 'patchd.js'), 'utf8').includes("840x570+396+40"));
+  assert.ok(fs.readFileSync(path.join(wocAppDir, 'src', 'waze_cluster_control.js'), 'utf8').includes("ps.safe !== '560x500+536+110'"));
+  const patchdOut = fs.readFileSync(path.join(wocDir, 'patch', 'patchd.js'), 'utf8');
+  assert.ok(patchdOut.includes("560x500+536+110"));
+  assert.ok(patchdOut.includes("'840x570+396+40'") && patchdOut.includes("'690x490+380+110'") && patchdOut.includes("'504x368+286+72'") && patchdOut.includes("'8x368+534+72'") && patchdOut.includes("'12x552+801+108'"));
   assert.ok(fs.readFileSync(path.join(crDir, 'kit', 'map_geometry.h'), 'utf8').includes('kMaxMapTexWidth = 1632'));
   assert.ok(fs.readFileSync(path.join(crDir, 'kit', 'map_geometry.cpp'), 'utf8').includes('tex_h > kMaxMapTexHeight'));
   assert.ok(/^\s*tex_size\s*=\s*1632x720\s*$/m.test(fs.readFileSync(path.join(wocDir, 'waze-on-cluster.conf'), 'utf8')));
@@ -387,13 +423,7 @@ function testFullviewUpstreamPatcherAndExtraCatalog() {
   assert.ok(/^\s*hosted_vpp_scale\s*=\s*0\s*$/m.test(fs.readFileSync(path.join(wocDir, 'waze-on-cluster.conf'), 'utf8')));
   assert.ok(/^\s*always_packed\s*=\s*0\s*$/m.test(fs.readFileSync(path.join(wocDir, 'waze-on-cluster.conf'), 'utf8')));
   assert.ok(fs.readFileSync(path.join(wocDir, 'patch', 'patchd.js'), 'utf8').includes('cockpitFullviewResArgs'));
-  assert.ok(fs.readFileSync(path.join(wocDir, 'patch', 'carplay_locate.js'), 'utf8').includes("ALT_URL + '/map'"));
-
-  const mguRoot = path.join(tmp, 'mgu-store');
-  fs.mkdirSync(path.join(mguRoot, 'native', 'mgu-render'), { recursive: true });
-  fs.writeFileSync(path.join(mguRoot, 'native', 'mgu-render', 'component.json'), JSON.stringify({ id: 'mgu-render', kind: 'tool', version: '0.6.26' }), 'utf8');
-  const mguRes = patchMguStore(mguRoot);
-  assert.strictEqual(mguRes.mguRenderVersion, '0.6.26');
+  assert.ok(fs.readFileSync(path.join(wocDir, 'patch', 'patchd.js'), 'utf8').includes('cockpitMigrateKeepArgs'));
 
   // Verify loadExtraCatalogEntries merges upstream-built tool & app artifacts cleanly
   const upDir = path.join(tmp, 'upstream-out');
@@ -624,32 +654,43 @@ function testClusterWidgetPlateToggles() {
   r.close();
 }
 
-function testEnglishDefaultLocaleAndPackage() {
-  // After testAppRequiresAndSchema2Catalog ran build_catalog.js (default --language en),
-  // inspect the built package: English is the default, Chinese stays available as an optional runtime language.
+function testSimplifiedChineseLocaleAndPackage() {
+  // After testAppRequiresAndSchema2Catalog ran build_catalog.js (default --language en with full multi-lang RHMI),
+  // inspect the built package tarball & staged files for genuine en / zh-CN / zh-TW multi-language support.
   const appSpec = JSON.parse(fs.readFileSync(path.join(ROOT, 'apps', 'id7_cockpit_plus', 'app.json'), 'utf8'));
   const builtLocalePath = path.join(ROOT, 'dist', 'id7_cockpit_plus', 'source', 'javascript', 'kit', 'locale.json');
   assert.ok(fs.existsSync(builtLocalePath), 'release build must emit kit/locale.json');
   const builtLocale = JSON.parse(fs.readFileSync(builtLocalePath, 'utf8'));
-  assert.strictEqual(builtLocale.language, 'en', 'release build must default to English');
-
-  const builtLocalesDir = path.join(ROOT, 'dist', 'id7_cockpit_plus', 'source', 'javascript', 'kit', 'locales');
-  for (const lang of ['zh-CN', 'zh-TW']) {
-    assert.ok(fs.existsSync(path.join(builtLocalesDir, lang + '.json')), 'English build must still ship optional ' + lang + ' locale for the Display language setting');
-  }
+  assert.strictEqual(builtLocale.language, 'en');
 
   const appTgz = path.join(ROOT, 'dist', `id7_cockpit_plus@${appSpec.version}.tgz`);
   const entries = readTarEntries(appTgz);
   const pkgJson = JSON.parse(entries.get('package/package.json').toString('utf8'));
   assert.strictEqual(pkgJson.version, appSpec.version, 'release package must preserve clean SemVer');
+  assert.ok(entries.has('package/javascript/kit/locales/zh-CN.json'), 'package must bundle runtime zh-CN locale');
+  assert.ok(entries.has('package/javascript/kit/locales/zh-TW.json'), 'package must bundle runtime zh-TW locale');
+  assert.ok(entries.has('package/javascript/kit/rhmi-strings.json'), 'package must bundle rhmi-strings.json for submenu switching');
 
-  for (const bundleLang of ['en_GB', 'en_US', 'zh_CN']) {
-    const bundleEntry = entries.get('package/rhmiData/variantGroups/Common/texts/' + bundleLang + '.json');
-    assert.ok(bundleEntry, 'release package must include rhmiData/variantGroups/Common/texts/' + bundleLang + '.json');
-    const vals = Object.values(JSON.parse(bundleEntry.toString('utf8')));
-    assert.ok(vals.includes('General') && vals.includes('Cluster Nav & Speed Layout'), 'RHMI StringBundle ' + bundleLang + ' must contain English menu titles');
-    assert.ok(!vals.some((v) => /[\u4e00-\u9fff]/.test(String(v))), 'RHMI StringBundle ' + bundleLang + ' must not contain Chinese text');
-  }
+  const enBundleEntry = entries.get('package/rhmiData/variantGroups/Common/texts/en_US.json');
+  const deBundleEntry = entries.get('package/rhmiData/variantGroups/Common/texts/de_DE.json');
+  assert.ok(enBundleEntry && deBundleEntry, 'package must include en_US.json and de_DE.json');
+  const enVals = Object.values(JSON.parse(enBundleEntry.toString('utf8')));
+  const deVals = Object.values(JSON.parse(deBundleEntry.toString('utf8')));
+  assert.ok(enVals.includes('General') && enVals.includes('Cluster Nav & Speed Layout'), 'en_US RHMI StringBundle must contain English titles');
+  assert.ok(deVals.includes('General') && !deVals.includes('通用设置'), 'non-Chinese RHMI StringBundles must default to English, not Chinese');
+
+  const zhBundleEntry = entries.get('package/rhmiData/variantGroups/Common/texts/zh_CN.json');
+  assert.ok(zhBundleEntry, 'release package must include rhmiData/variantGroups/Common/texts/zh_CN.json');
+  const bundleStrings = JSON.parse(zhBundleEntry.toString('utf8'));
+  const vals = Object.values(bundleStrings);
+  assert.ok(vals.includes('通用设置') && vals.includes('地图模式与导航卡片设置'), 'RHMI StringBundle must contain Simplified Chinese titles');
+  assert.ok(Object.prototype.hasOwnProperty.call(bundleStrings, 'SID_CN_DYNAMIC_0000'), 'SID_CN_DYNAMIC pool must be pre-allocated');
+
+  const twBundleEntry = entries.get('package/rhmiData/variantGroups/Common/texts/zh_TW.json');
+  assert.ok(twBundleEntry, 'release package must also include rhmiData/variantGroups/Common/texts/zh_TW.json');
+  const twBundleStrings = JSON.parse(twBundleEntry.toString('utf8'));
+  const twVals = Object.values(twBundleStrings);
+  assert.ok(twVals.includes('通用設定') && twVals.includes('地圖模式與導航卡片設定'), 'zh_TW RHMI StringBundle must contain Traditional Chinese titles');
 
   // Verify 100% of app.json UI strings have zh-CN AND zh-TW translations
   const zhDict = JSON.parse(fs.readFileSync(path.join(ROOT, 'vendor', 'cauliflowermossgrape-idrive7-apps', 'kit', 'runtime', 'locales', 'zh-CN.json'), 'utf8'));
@@ -701,9 +742,15 @@ function testEnglishDefaultLocaleAndPackage() {
   assert.strictEqual(builtI18n.getLanguage(), 'zh-TW');
   assert.strictEqual(builtI18n.t('TIRE PRESSURE & TEMP'), '胎壓與胎溫');
   assert.strictEqual(builtI18n.t('Cluster'), '儀表板');
+  builtI18n.setLanguage('zh-CN');
+  assert.strictEqual(builtI18n.getLanguage(), 'zh-CN');
+  assert.strictEqual(builtI18n.t('TIRE PRESSURE & TEMP'), '胎压与胎温');
+  builtI18n.setSystemLanguage('zh_CN');
+  builtI18n.setLanguage('auto');
+  assert.strictEqual(builtI18n.getLanguage(), 'zh-CN');
+  builtI18n.setSystemLanguage(null);
   builtI18n.setLanguage('auto');
   assert.strictEqual(builtI18n.getLanguage(), 'en');
-  assert.strictEqual(builtI18n.t('Cluster'), 'Cluster');
 
   // Verify HUD road banner preserves Chinese road names instead of stripping via foldAscii
   const builtJsDir = path.join(ROOT, 'dist', 'id7_cockpit_plus', 'source', 'javascript');
@@ -727,7 +774,7 @@ function main() {
     testClusterWidgetPlateToggles,
     testAppRequiresAndSchema2Catalog,
     testFullviewUpstreamPatcherAndExtraCatalog,
-    testEnglishDefaultLocaleAndPackage
+    testSimplifiedChineseLocaleAndPackage
   ];
   for (const fn of tests) {
     fn();

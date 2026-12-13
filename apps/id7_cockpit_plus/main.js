@@ -255,6 +255,7 @@ function createBackgroundRuntime(bg) {
             renderer.render(model, settings.values, now);
             const animating = Boolean(model.telemetry && model.telemetry.hudNav && model.telemetry.hudNav.laneAnimating);
             syncLaneAnimTimer(animating);
+            syncMediaMarqueeTimer(Boolean(renderer.mediaMarqueeActive));
             if (typeof state.onUiTick === 'function') {
                 state.onUiTick(model, now, Boolean(forceUi));
             }
@@ -271,6 +272,7 @@ function createBackgroundRuntime(bg) {
                 mediaFastTimer = null;
             }
             syncLaneAnimTimer(false);
+            syncMediaMarqueeTimer(false);
             hub.stop();
             renderer.close();
         },
@@ -286,6 +288,19 @@ function createBackgroundRuntime(bg) {
         } else if (!active && laneAnimTimer) {
             clearInterval(laneAnimTimer);
             laneAnimTimer = null;
+        }
+    }
+
+    let mediaMarqueeTimer = null;
+    function syncMediaMarqueeTimer(active) {
+        if (active && !mediaMarqueeTimer) {
+            mediaMarqueeTimer = setInterval(() => {
+                try { flushMediaFast(); } catch (e) { log.warn('marquee tick: ' + (e.message || e)); }
+            }, 66);
+            if (mediaMarqueeTimer && typeof mediaMarqueeTimer.unref === 'function') mediaMarqueeTimer.unref();
+        } else if (!active && mediaMarqueeTimer) {
+            clearInterval(mediaMarqueeTimer);
+            mediaMarqueeTimer = null;
         }
     }
 
@@ -325,6 +340,7 @@ function createBackgroundRuntime(bg) {
             if (hub.mediaTracker && typeof renderer.renderMediaFast === 'function') {
                 const snap = hub.mediaTracker.snapshot(now, Boolean(settings.get('demoMode')));
                 const handled = renderer.renderMediaFast(snap, settings.values, now);
+                syncMediaMarqueeTimer(Boolean(renderer.mediaMarqueeActive));
                 if (!handled && renderer._lastMediaCtx && renderer._lastMediaCtx.panelAllowed &&
                     renderer._lastMediaCtx.page === 'media') {
                     return;
@@ -367,6 +383,14 @@ function createBackgroundRuntime(bg) {
         prevEnabled = nowEnabled;
         state.tick(Date.now(), true);
     });
+    if (bg && typeof bg.onSystemLanguageChange === 'function') {
+        bg.onSystemLanguageChange(() => {
+            if ((settings.get('uiLanguage') || 'auto') === 'auto') {
+                setLanguage('auto');
+                state.tick(Date.now(), true);
+            }
+        });
+    }
 
     const timer = setInterval(() => {
         try { state.tick(Date.now(), false); } catch (e) { log.warn('tick: ' + (e.message || e)); }
@@ -396,6 +420,38 @@ mgu.run({
         let lastDiagUpdate = 0;
         let lastChargingActive = null;
         const lastRowCache = Object.create(null);
+
+        let lastAppliedLangPref = null;
+        const syncUiLanguage = (force) => {
+            const pref = settings.get('uiLanguage') || 'auto';
+            if (!force && pref === lastAppliedLangPref) return;
+            lastAppliedLangPref = pref;
+            Object.keys(lastRowCache).forEach((k) => { delete lastRowCache[k]; });
+            if (ui && typeof ui.applyLanguage === 'function') {
+                ui.applyLanguage(pref).catch(() => {});
+            } else {
+                setLanguage(pref);
+            }
+            try { ui.text('BTN_READ_NOW', tr('Read UDS Sensors Now')); } catch (e) { /* ignore */ }
+            if (!lastProbeActive) {
+                try { ui.text('BTN_PROBE_BRAKE', tr('Record 30s Brake Probe')); } catch (e) { /* ignore */ }
+            }
+        };
+        syncUiLanguage(true);
+        settings.onChange((key) => {
+            if (key === 'uiLanguage') {
+                syncUiLanguage(true);
+                tick(Date.now(), true);
+            }
+        });
+        if (typeof ctx.onSystemLanguageChange === 'function') {
+            ctx.onSystemLanguageChange(() => {
+                if ((settings.get('uiLanguage') || 'auto') === 'auto') {
+                    syncUiLanguage(true);
+                    tick(Date.now(), true);
+                }
+            });
+        }
 
         function setTwoRow(name, row1, row2) {
             const r1 = asciiOnly(row1);
@@ -470,14 +526,14 @@ mgu.run({
             if (pa && rem > 0) {
                 setTwoRow(
                     'ALERT_PREVIEW_STATUS',
-                    (dismissed ? 'Dismissed via BC: ' : 'Showing: ') + (pa.hudText || pa.label) + ' (' + rem + 's left)',
-                    (pa.desc || 'Preview active') + (dismissed ? ' - tap any alert to re-trigger' : ' - press BC to dismiss')
+                    tr(dismissed ? 'Dismissed via BC: ' : 'Showing: ') + tr(pa.hudText || pa.label) + ' (' + rem + 's)',
+                    tr(pa.desc || 'Preview active') + (dismissed ? (' - ' + tr('Tap any alert to re-trigger')) : (' - ' + tr('Press BC to dismiss')))
                 );
             } else {
                 setTwoRow(
                     'ALERT_PREVIEW_STATUS',
-                    'No Alert Preview Active',
-                    'Tap any alert below to auto-switch Right Widget & HUD for 30s'
+                    tr('No Alert Preview Active'),
+                    tr('Tap any alert below to auto-switch Right Widget & HUD for 30s')
                 );
             }
         }
@@ -508,10 +564,11 @@ mgu.run({
                     : (sum.hudYieldedToNav ? ('  |  ' + tr('HUD yielded') + ' (' + (sum.hudYieldReason || 'mini-map') + ')')
                         : (sum.wocHudOverlay ? ('  |  ' + tr('HUD over Waze'))
                             : (sum.showOwnHudNav ? ('  |  ' + tr('HUD + Nav')) : ''))));
-            const stateTag = !enabled ? tr('Metrics Paused')
+            const verPrefix = (ctx.spec && ctx.spec.version) ? ('v' + ctx.spec.version + '  |  ') : '';
+            const stateTag = verPrefix + (!enabled ? tr('Metrics Paused')
                 : (renderer.ready ? tr('Metrics Active') : tr('Waiting for cluster-render')) +
                   '  |  ' + (t.demo ? tr('Demo') : tr('Live')) + ' ' + model.profile.mode.toUpperCase().replace('_', ' ') +
-                  clusterNote;
+                  clusterNote);
 
             const socPart = (typeof t.soc === 'number' && isFinite(t.soc)) ? ('SOC ' + Math.round(t.soc) + '%')
                 : (tr('OIL') + ' ' + fmtTempAscii(t.oilTempC, units));

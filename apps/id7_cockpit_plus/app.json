@@ -2,7 +2,7 @@
   "id": "id7_cockpit_plus",
   "title": "Cockpit+",
   "description": "Cockpit+ pentru BMW iDrive 7 (KOMBI4 + HUD), interfata in romana: harta FullView pe tot bordul, harta mica in centru, mod original, card de viraj, ora sosirii si navigatie pe HUD",
-  "version": "0.9.37",
+  "version": "0.9.38",
   "autostart": true,
   "license": "GPL-3.0-only",
   "vendor": "idrive7-cockpit-plus",
@@ -30,8 +30,8 @@
     "ID7"
   ],
   "requires": {
-    "cluster-render": "2.9.9",
-    "waze-on-cluster": "2.9.5",
+    "cluster-render": "2.9.11",
+    "waze-on-cluster": "2.9.8",
     "cockpit-fullview": "1.2.0"
   },
   "signals": {
@@ -95,7 +95,8 @@
     },
     "de.bmw.infrastructure.VehicleCondition": {
       "_optional": "pause UDS polling when car is locked & asleep",
-      "VehicleCondition": "s"
+      "VehicleCondition": "s",
+      "vehicleConditionNoCrc": "s"
     },
     "de.bmw.infotainment.navigation.guiding.Guidance": {
       "_optional": "read BMW navigation route state, turns, lanes, ETA & intersection state for Cluster + HUD navigation",
@@ -167,10 +168,27 @@
       "statusBordcomputerAverage": "rs",
       "statusBordcomputerTravelData": "rs",
       "statusBordcomputerElectricData": "rs",
+      "statusConsumptionAverageElectricVehicle": "rs",
       "statusKombiSelection": "rs",
       "statusDisplayElectricalPowerDistribution": "rs",
       "statusShowTimeDate": "rs",
       "timeDateUTC": "rs"
+    },
+    "de.bmw.infotainment.resetlogic.ResetLogic3": {
+      "_optional": "Car Status trip computer selection (Since start / refuel / charge / individual) and trip averages",
+      "_instances": "1",
+      "bcDataAll": "rs"
+    },
+    "de.bmw.infotainment.resetlogic.ResetLogic": {
+      "_optional": "legacy Car Status trip computer selection fallback",
+      "_instances": "1",
+      "bcDataAll": "rs",
+      "averageConsumption": "rs"
+    },
+    "de.bmw.infotainment.ConsumptionHistory3": {
+      "_optional": "active ResetLogic period selection sync for curved Efficiency card",
+      "_instances": "1",
+      "resetOption": "rs"
     },
     "com.harman.infotainment.systeminfrastructure.autotime.autotime.AutoTime": {
       "_optional": "head-unit local clock and timezone offset for charging finish time",
@@ -178,9 +196,10 @@
       "current": "rs"
     },
     "de.bmw.infotainment.hmi.hmicontext.HMIContext": {
-      "_optional": "active CID HMI timezone enum fallback for charging finish time",
+      "_optional": "active CID HMI timezone and display language for auto i18n and charging finish time",
       "_instances": "HMI_CID",
-      "currentTimeZone": "rs"
+      "currentTimeZone": "rs",
+      "currentDisplayLanguage": "rs"
     },
     "de.bmw.infotainment.connectivity.telephony.ConnectivityAggregator": {
       "_optional": "detect active / incoming / dialing / held phone calls so cluster 0x203 yields to BMW native Call Card",
@@ -195,8 +214,8 @@
       "coverArt": "rs"
     },
     "de.bmw.infotainment.entertainment.mediaplayer.MediaPlayer": {
-      "_optional": "CarPlay media play/pause state and metadata fallback",
-      "_instances": "CarPlayMedia",
+      "_optional": "CarPlay, Bluetooth, USB, and Android Auto play/pause state, live metadata/lyrics, cover file path, and playback time",
+      "_instances": "*",
       "currentItemMetadata": "rs",
       "currentItemTime": "rs",
       "playerState": "rs"
@@ -332,7 +351,10 @@
         "fuelEffUnit",
         "evEffUnit",
         "pressUnit",
-        "coldOilC"
+        "coldOilC",
+        "oilWarnC",
+        "coolantWarnC",
+        "gearboxWarnC"
       ]
     },
     {
@@ -406,6 +428,7 @@
         ],
         "widgetMedia",
         "mediaBackdrop",
+        "mediaShowAlbum",
         "widgetTrip",
         "widgetTpms",
         [
@@ -432,6 +455,7 @@
       "repoLink": false,
       "settings": [
         "mapHostMode",
+        "nativeMapZoom",
         "mapBezelFeather",
         "mapBezelFeatherCustomPx",
         "clusterTurnCard",
@@ -660,6 +684,10 @@
         [
           "ro",
           "Romana"
+        ],
+        [
+          "en",
+          "English"
         ]
       ]
     },
@@ -676,14 +704,20 @@
       "default": true
     },
     {
+      "key": "mediaShowAlbum",
+      "label": "Card muzica: arata si albumul",
+      "type": "bool",
+      "default": false
+    },
+    {
       "key": "widgetTrip",
-      "label": "Widget dreapta: calatorie si motor",
+      "label": "Widget dreapta: consum si calatorie",
       "type": "bool",
       "default": true
     },
     {
       "key": "widgetTpms",
-      "label": "Widget dreapta: presiune anvelope si alerte",
+      "label": "Widget dreapta: starea masinii si anvelope",
       "type": "bool",
       "default": true
     },
@@ -1206,6 +1240,54 @@
       ]
     },
     {
+      "key": "oilWarnC",
+      "label": "Avertizare rosie temperatura ulei",
+      "type": "number",
+      "unit": "degC",
+      "default": 118,
+      "steps": [
+        105,
+        110,
+        115,
+        118,
+        120,
+        125,
+        130,
+        135
+      ]
+    },
+    {
+      "key": "coolantWarnC",
+      "label": "Avertizare rosie lichid racire",
+      "type": "number",
+      "unit": "degC",
+      "default": 108,
+      "steps": [
+        95,
+        100,
+        105,
+        108,
+        110,
+        115,
+        120
+      ]
+    },
+    {
+      "key": "gearboxWarnC",
+      "label": "Avertizare rosie ulei cutie",
+      "type": "number",
+      "unit": "degC",
+      "default": 105,
+      "steps": [
+        95,
+        100,
+        105,
+        110,
+        115,
+        120
+      ]
+    },
+    {
       "key": "hudNudgeX",
       "label": "Deplasare orizontala HUD",
       "type": "number",
@@ -1291,6 +1373,38 @@
         [
           "native",
           "Harta originala (0x100 ceasuri si BC originale)"
+        ]
+      ]
+    },
+    {
+      "key": "nativeMapZoom",
+      "label": "Zoom harta mica / originala",
+      "type": "choice",
+      "default": "140",
+      "options": [
+        [
+          "100",
+          "1.0x (larg, toata harta)"
+        ],
+        [
+          "110",
+          "1.1x"
+        ],
+        [
+          "120",
+          "1.2x"
+        ],
+        [
+          "130",
+          "1.3x"
+        ],
+        [
+          "140",
+          "1.4x (implicit)"
+        ],
+        [
+          "150",
+          "1.5x (cel mai aproape, 1:1)"
         ]
       ]
     },
@@ -2137,6 +2251,16 @@
             "at": 0,
             "factor": 1,
             "offset": -40,
+            "min": -40,
+            "max": 160,
+            "timeoutMs": 1000
+          },
+          {
+            "did": "DA12",
+            "bytes": 1,
+            "at": 0,
+            "factor": 1,
+            "offset": -48,
             "min": -40,
             "max": 160,
             "timeoutMs": 1000

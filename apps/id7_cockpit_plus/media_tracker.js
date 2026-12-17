@@ -1496,9 +1496,40 @@ class MediaTracker {
         };
     }
 
+    // MEDIA YOUTUBE (YT Player video 0.31.0+): the car hands the widget only the artist and album of its songs and
+    // no picture; the service names the song playing and puts its cover in /run/ytp-player. Used while the car's
+    // lines are that song's (its artist, or its title as album).
+    _ytNow(now) {
+        if (!this._yt || now - this._yt.readAt > 1500) {
+            let v = null;
+            try {
+                const st = fs.statSync('/run/ytp-player/now.json');
+                if (this._yt && this._yt.mtime === st.mtimeMs) { this._yt.readAt = now; v = this._yt.v; }
+                else v = JSON.parse(fs.readFileSync('/run/ytp-player/now.json', 'utf8'));
+                this._yt = { readAt: now, mtime: st.mtimeMs, v };
+            } catch (e) { this._yt = { readAt: now, mtime: 0, v: null }; }
+        }
+        const y = this._yt.v;
+        if (!y || !y.id || !y.title) return null;
+        const h = this.hmiMeta;
+        const lines = [];
+        if (h) lines.push(h.title, h.artist, h.album);
+        if (this.hmiMain) lines.push(this.hmiMain.l1, this.hmiMain.l2, this.hmiMain.l3);
+        const ours = lines.some((x) => x && (x === y.artist || x === y.title));
+        if (!ours) return null;
+        if (y.cover && this._ytCoverId !== y.id && (!this._ytTriedAt || now - this._ytTriedAt > 3000)) {
+            this._ytTriedAt = now;
+            this._ytCoverId = y.id;
+            this._loadCoverFile(y.cover, true);
+        }
+        return y;
+    }
+
     snapshot(nowMs, isDemo) {
         const now = typeof nowMs === 'number' ? nowMs : Date.now();
         if (isDemo) return this.demoSnapshot(now);
+        const yt = this._ytNow(now);
+        if (yt && this.cover && this._ytCoverId === yt.id) this._coverClearAt = 0;   // the car's empty art must not wipe it
         if (this._hmiEmptySince && now - this._hmiEmptySince >= 5000) {
             this._clearDisconnectedMedia(now);
         }
@@ -1549,6 +1580,8 @@ class MediaTracker {
             title = this.hmiMain.l3 || this.hmiMain.l1;
             artist = this.hmiMain.l3 ? (this.hmiMain.l1 || this.hmiMain.l2 || '') : (this.hmiMain.l2 || '');
         }
+
+        if (yt) { title = yt.title; artist = yt.artist || artist; }
 
         const trackIdent = (h && h.trackId !== null && h.trackId !== undefined)
             ? ('ID:' + h.trackId)
